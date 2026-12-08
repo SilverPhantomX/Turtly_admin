@@ -1,0 +1,117 @@
+from kivymd.app import MDApp
+from kivy.core.window import Window
+from kivymd.uix.screenmanager import MDScreenManager
+from kivymd.uix.label import MDLabel
+from kivymd.uix.screen import MDScreen
+from kivy.uix.screenmanager import NoTransition
+from kivy.clock import Clock
+from views.crear_establecimiento import CrearEstablecimientoScreen
+from views.inicio import InicioScreen
+from views.gestion import GestionScreen
+from services.sesion import Sesion
+from services.tareas import ejecutar_tarea
+from views.perfil import PerfilScreen
+from views.login import LoginScreen
+from views.registro import RegistroScreen
+from views.mis_establecimientos import MisEstablecimientosScreen
+from views.recursos import RecursosScreen
+from views.formulario_recurso import FormularioRecursoScreen
+from views.servicios import ServiciosScreen
+from views.formulario_servicio import FormularioServicioScreen
+from views.asociaciones import AsociacionesScreen
+from views.formulario_asociacion import FormularioAsociacionScreen
+from views.horarios import HorariosScreen
+from views.formulario_horario import FormularioHorarioScreen
+from views.bloqueos import BloqueosScreen
+from views.formulario_bloqueo import FormularioBloqueoScreen
+
+
+Window.size = (400, 600)
+
+
+class TurtlyAdminApp(MDApp):
+
+    def build(self):
+
+        self.title = "Turtly Admin"
+
+        Window.clearcolor = (1, 1, 1, 1)
+
+        # Servicio de sesión
+        self.sesion = Sesion()
+
+        # Establecimiento seleccionado
+        self.establecimiento_actual = None
+
+        # Administrador de pantallas
+        sm = MDScreenManager( transition=NoTransition())
+        sm.add_widget(InicioScreen(name="inicio"))
+
+        # Pantalla de carga
+        carga = MDScreen(name="carga")
+        
+        sm.add_widget(GestionScreen(name="gestion"))
+
+        carga.add_widget(
+            MDLabel(
+                text="Cargando Turtly Admin...",
+                halign="center",
+                theme_text_color="Custom",
+                text_color=(0, 0, 0, 1)
+            )
+        )
+
+        sm.add_widget(carga)
+
+        # Autenticación
+        sm.add_widget(LoginScreen(name="login"))
+        sm.add_widget(RegistroScreen(name="registro"))
+
+        # Establecimientos
+        sm.add_widget(MisEstablecimientosScreen(name="mis_establecimientos"))
+        sm.add_widget(CrearEstablecimientoScreen(name="crear_establecimiento"))
+        
+        sm.add_widget(PerfilScreen(name="perfil"))
+        sm.add_widget(RecursosScreen(name="recursos"))
+        sm.add_widget(FormularioRecursoScreen(name="formulario_recurso"))
+        sm.add_widget(ServiciosScreen(name="servicios"))
+        sm.add_widget(FormularioServicioScreen(name='formulario_servicio'))
+        sm.add_widget( AsociacionesScreen(name="asociaciones"))
+        sm.add_widget(FormularioAsociacionScreen(name="formulario_asociacion"))
+        sm.add_widget(HorariosScreen(name="horarios"))
+        sm.add_widget(FormularioHorarioScreen(name="formulario_horario"))
+        sm.add_widget(BloqueosScreen(name="bloqueos"))
+        sm.add_widget(FormularioBloqueoScreen(name="formulario_bloqueo"))
+
+        sm.current = "carga"
+
+        return sm
+
+    def on_start(self):
+
+        Clock.schedule_once(
+            self.restaurar_sesion, 0.5
+        )
+
+    def restaurar_sesion(self, dt):
+
+        ejecutar_tarea(
+            tarea=self.sesion.restaurar,
+            al_completar=self.resultado_restauracion,
+            al_error=self.error_restauracion
+        )
+
+    def resultado_restauracion(self, errores):
+
+        if errores:
+            self.root.current = "login"
+        else:
+            self.root.current = "mis_establecimientos"
+
+    def error_restauracion(self, mensaje):
+
+        self.root.current = "login"
+
+
+if __name__ == "__main__":
+    TurtlyAdminApp().run()

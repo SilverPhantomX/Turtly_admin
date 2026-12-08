@@ -1,0 +1,51 @@
+# Entorno virtual
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Variables de entorno y credenciales
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Kivy
+.kivy/
+*.log
+
+# Buildozer y Android
+.buildozer/
+bin/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Compilaciones
+build/
+dist/
+
+# Pruebas
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editores
+.vscode/
+.idea/
+
+# Archivos temporales
+*.tmp
+*.bak
+*.zip
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
