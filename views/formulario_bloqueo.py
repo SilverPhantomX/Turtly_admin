@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from datetime import datetime, timedelta, time, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -36,9 +37,7 @@ from services.establecimiento_service import (
 )
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
-
+# Color principal definido en views.estilos.
 
 class FormularioBloqueoScreen(MDScreen):
 
@@ -66,7 +65,7 @@ class FormularioBloqueoScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         # =====================================
@@ -427,7 +426,7 @@ class FormularioBloqueoScreen(MDScreen):
     def crear_campo(self, titulo):
 
         return MDTextField(
-            MDTextFieldHintText(text=titulo),
+            MDTextFieldHintText(text=titulo), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             multiline=False,
             size_hint_y=None,

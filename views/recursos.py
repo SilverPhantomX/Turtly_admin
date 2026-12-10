@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
@@ -28,9 +29,7 @@ from services.recurso_service import (
     reactivar_recurso
 )
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
-
+# Color principal definido en views.estilos.
 
 class RecursosScreen(MDScreen):
 
@@ -51,12 +50,12 @@ class RecursosScreen(MDScreen):
         self.evento_busqueda = None
         
 
-        AZUL = (0.004, 0.337, 0.557, 1)
+        # Color principal definido en views.estilos.
         BLANCO = (1, 1, 1, 1)
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         # =========================
@@ -147,7 +146,7 @@ class RecursosScreen(MDScreen):
         )
 
         self.buscador = MDTextField(
-            MDTextFieldHintText(text="Buscar recurso"),
+            MDTextFieldHintText(text="Buscar recurso"), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined"
         )
         self.buscador.bind(text=self.programar_busqueda)
@@ -393,14 +392,14 @@ class RecursosScreen(MDScreen):
 
     def crear_tarjeta(self, recurso):
 
-        tarjeta = MDCard(
+        tarjeta = MDCard(theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", 
             orientation="vertical",
             size_hint_y=None,
             height=dp(175 if self.puede_editar() else 135),
             padding=dp(12),
             spacing=dp(4),
             radius=[dp(12)],
-            md_bg_color=(0.94, 0.96, 0.98, 1)
+            md_bg_color=AZUL_SUAVE
         )
 
         tarjeta.add_widget(

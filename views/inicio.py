@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
@@ -26,7 +27,7 @@ class InicioScreen(MDScreen):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self._consulta = 0
-        layout = MDBoxLayout(orientation='vertical', md_bg_color=BLANCO)
+        layout = MDBoxLayout(orientation='vertical', md_bg_color=FONDO)
         layout.add_widget(Header('Turtly Admin'))
         scroll = MDScrollView()
         contenido = MDBoxLayout(orientation='vertical', adaptive_height=True,
@@ -61,8 +62,8 @@ class InicioScreen(MDScreen):
         self.add_widget(layout)
 
     def crear_indicador(self, estado):
-        tarjeta = MDCard(orientation='vertical', size_hint_y=None, height=dp(100),
-                         padding=dp(10), radius=[dp(12)], md_bg_color=(0.94, 0.96, 0.98, 1))
+        tarjeta = MDCard(theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", orientation='vertical', size_hint_y=None, height=dp(100),
+                         padding=dp(10), radius=[dp(12)], md_bg_color=AZUL_SUAVE)
         cantidad = MDLabel(text='--', bold=True, halign='center', font_style='Headline')
         self.indicadores[estado] = cantidad
         tarjeta.add_widget(cantidad)
@@ -70,7 +71,7 @@ class InicioScreen(MDScreen):
         return tarjeta
 
     def crear_acceso(self, titulo, pantalla):
-        tarjeta = MDCard(orientation='vertical', size_hint_y=None, height=dp(70),
+        tarjeta = MDCard(md_bg_color=BLANCO, theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", orientation='vertical', size_hint_y=None, height=dp(70),
                          padding=dp(5), radius=[dp(12)])
         boton = MDButton(MDButtonText(text=titulo), style='text', pos_hint={'center_x': 0.5})
         boton.bind(on_release=lambda *args: self.navegar(pantalla))

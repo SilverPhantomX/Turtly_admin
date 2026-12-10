@@ -1,39 +1,32 @@
+from kivy.metrics import dp
+from kivy.uix.behaviors import ButtonBehavior
 from kivymd.app import MDApp
 from kivymd.uix.boxlayout import MDBoxLayout
-from kivymd.uix.button import MDButton, MDButtonIcon, MDButtonText
-from kivymd.uix.anchorlayout import MDAnchorLayout
-from kivy.metrics import dp
-from views.header import AZUL, BLANCO
+from kivymd.uix.label import MDLabel, MDIcon
+from views.estilos import AZUL, BLANCO, BORDE, GRIS_TEXTO, ALTO_BARRA
 from views.componentes import mostrar_dialogo
 
+class Pestana(ButtonBehavior, MDBoxLayout):
+    pass
 
 class BarraNavegacion(MDBoxLayout):
     def __init__(self, pantalla_actual='', **kwargs):
-        super().__init__(**kwargs)
-        self.orientation = 'horizontal'
-        self.size_hint_y = None
-        self.height = dp(70)
-        self.md_bg_color = AZUL
+        super().__init__(size_hint_y=None, height=ALTO_BARRA, md_bg_color=BLANCO,
+                         line_color=BORDE, **kwargs)
         for titulo, icono, pantalla in (
-            ('Inicio', 'home', 'inicio'),
-            ('Reservas', 'calendar', 'reservas'),
-            ('Gestión', 'view-grid', 'gestion'),
-            ('Perfil', 'account', 'perfil'),
+            ('Inicio', 'home', 'inicio'), ('Reservas', 'calendar', 'reservas'),
+            ('Gestión', 'view-grid', 'gestion'), ('Perfil', 'account', 'perfil'),
         ):
-            color = BLANCO if pantalla == pantalla_actual else (0.65, 0.78, 0.88, 1)
-            columna = MDBoxLayout(orientation='vertical', padding=[0, dp(2), 0, dp(2)])
-            zona = MDAnchorLayout(anchor_x='center', anchor_y='center')
-            boton = MDButton(MDButtonIcon(icon=icono, theme_icon_color='Custom', icon_color=color),
-                             style='text')
-            boton.bind(on_release=lambda *args, destino=pantalla: self.navegar(destino))
-            zona.add_widget(boton)
-            columna.add_widget(zona)
-            zona_texto = MDAnchorLayout(anchor_x='center', anchor_y='center', size_hint_y=None, height=dp(28))
-            etiqueta = MDButton(MDButtonText(text=titulo, theme_text_color='Custom', text_color=color), style='text')
-            etiqueta.bind(on_release=lambda *args, destino=pantalla: self.navegar(destino))
-            zona_texto.add_widget(etiqueta)
-            columna.add_widget(zona_texto)
-            self.add_widget(columna)
+            activa = pantalla == pantalla_actual
+            color = AZUL if activa else GRIS_TEXTO
+            pestana = Pestana(orientation='vertical', padding=(0, dp(10), 0, dp(8)),
+                              spacing=dp(2), on_release=lambda _, d=pantalla: self.navegar(d))
+            pestana.add_widget(MDIcon(icon=icono, theme_text_color='Custom', text_color=color,
+                                     pos_hint={'center_x': 0.5}))
+            pestana.add_widget(MDLabel(text=titulo, halign='center', adaptive_height=True,
+                                       font_style='Label', role='small', bold=activa,
+                                       theme_text_color='Custom', text_color=color))
+            self.add_widget(pestana)
 
     def navegar(self, pantalla):
         app = MDApp.get_running_app()

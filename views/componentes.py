@@ -3,12 +3,15 @@ Widgets reutilizables de la interfaz (solo presentación, sin lógica de negocio
 Así cada pantalla arma su vista con las mismas piezas y el estilo queda en un solo lugar.
 """
 from kivy.metrics import dp
+from kivy.uix.image import Image
+from kivymd.uix.textfield import MDTextField, MDTextFieldHintText, MDTextFieldLeadingIcon
+from kivy.utils import platform
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.button import MDButton, MDButtonIcon, MDButtonText
 from kivymd.uix.dialog import MDDialog, MDDialogButtonContainer, MDDialogHeadlineText, MDDialogSupportingText
 from kivymd.uix.label import MDLabel, MDIcon
 
-from views.estilos import AZUL, AZUL_SUAVE, BLANCO, GRIS_ICONO, GRIS_TEXTO, ALTO_BARRA
+from views.estilos import AZUL, AZUL_SUAVE, BLANCO, GRIS_ICONO, GRIS_TEXTO, ALTO_BARRA, ANCHO_MAXIMO, LOGO, LOGO_BLANCO, BORDE
 
 
 # ---------- estructura ----------
@@ -32,7 +35,7 @@ def tarjeta(*widgets, color=AZUL_SUAVE):
     """Recuadro con fondo suave y bordes redondeados. Es un MDBoxLayout (no un MDCard)
     para que no reaccione al hacer clic: solo muestra información."""
     card = MDBoxLayout(orientation="vertical", adaptive_height=True, padding=dp(16), spacing=dp(8),
-                       md_bg_color=color, radius=[dp(14)])
+                       md_bg_color=color, radius=[dp(14)], line_color=BORDE)
     for widget in widgets:
         card.add_widget(widget)
     return card
@@ -133,7 +136,7 @@ def mostrar_dialogo(titulo, texto, botones=None):
 
     contenedor = MDDialogButtonContainer(spacing="8dp")
     for texto_boton, accion in botones:
-        contenedor.add_widget(MDButton(MDButtonText(text=texto_boton), style="text",
+        contenedor.add_widget(MDButton(MDButtonText(text=texto_boton, theme_text_color="Custom", text_color=AZUL), style="text",
                                        on_release=crear_al_presionar(accion)))
 
     dialogo = MDDialog(MDDialogHeadlineText(text=titulo),
@@ -142,3 +145,55 @@ def mostrar_dialogo(titulo, texto, botones=None):
     referencia["dialogo"] = dialogo
     dialogo.open()
     return dialogo
+
+
+def logo(tamano=64, fuente=LOGO):
+    return Image(source=fuente, size_hint=(None, None), size=(dp(tamano), dp(tamano)),
+                 pos_hint={"center_x": 0.5, "center_y": 0.5})
+
+def ajustar_ancho(caja):
+    """Centra el contenido con un ancho máximo para que se vea bien en pantallas grandes."""
+    def ajustar(*args):
+        lado = max(dp(16), (caja.width - ANCHO_MAXIMO) / 2)
+        caja.padding = (lado, dp(20), lado, dp(20))
+    caja.bind(width=ajustar)
+    ajustar()
+
+def campo_texto(hint, icono, password=False):
+    """Campo con contorno, ícono a la izquierda y el azul de la marca al enfocarlo."""
+    return MDTextField(MDTextFieldLeadingIcon(icon=icono),
+                       MDTextFieldHintText(text=hint),
+                       mode="outlined", password=password, multiline=False,
+                       theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL)
+
+def boton_principal(texto, accion, icono=None):
+    partes = []
+
+    if icono:
+        partes.append(
+            MDButtonIcon(
+                icon=icono,
+                theme_icon_color="Custom",
+                icon_color=BLANCO
+            )
+        )
+
+    partes.append(
+        MDButtonText(
+            text=texto,
+            theme_text_color="Custom",
+            text_color=BLANCO,
+            pos_hint={"center_x": 0.5, "center_y": 0.5}
+        )
+    )
+
+    return MDButton(
+        *partes,
+        style="filled",
+        theme_bg_color="Custom",
+        md_bg_color=AZUL,
+        theme_width="Custom",
+        size_hint_x=1,
+        ripple_effect=(platform != "android"),
+        on_release=accion
+    )

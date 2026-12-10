@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
@@ -12,9 +13,7 @@ from views.barra_navegacion import BarraNavegacion
 from views.componentes import mostrar_dialogo
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
-
+# Color principal definido en views.estilos.
 
 class GestionScreen(MDScreen):
 
@@ -23,7 +22,7 @@ class GestionScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         layout.add_widget(Header("Gestión"))
@@ -167,18 +166,18 @@ class GestionScreen(MDScreen):
 
     def crear_opcion(self, titulo, icono, pantalla):
 
-        tarjeta = MDCard(
+        tarjeta = MDCard(theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", 
             orientation="vertical",
             size_hint_y=None,
             height=dp(55),
             padding=dp(5),
             radius=[dp(10)],
-            md_bg_color=(0.94, 0.96, 0.98, 1)
+            md_bg_color=AZUL_SUAVE
         )
 
         boton = MDButton(
-            MDButtonIcon(icon=icono),
-            MDButtonText(text=titulo),
+            MDButtonIcon(icon=icono, theme_icon_color="Custom", icon_color=AZUL),
+            MDButtonText(text=titulo, theme_text_color="Custom", text_color=AZUL),
             style="text",
             pos_hint={"center_y": 0.5}
         )

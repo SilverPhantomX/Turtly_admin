@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from kivy.metrics import dp
 
 from kivymd.app import MDApp
@@ -29,8 +30,8 @@ from services.establecimiento_service import (
 )
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
+# Color principal definido en views.estilos.
+
 GRIS = (0.5, 0.5, 0.5, 1)
 
 
@@ -49,7 +50,7 @@ class EstablecimientosInactivosScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         # =====================================
@@ -437,7 +438,7 @@ class EstablecimientosInactivosScreen(MDScreen):
 
     def crear_tarjeta(self, establecimiento):
 
-        tarjeta = MDCard(
+        tarjeta = MDCard(md_bg_color=BLANCO, theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", 
             orientation="vertical",
             size_hint_y=None,
             height=dp(175),

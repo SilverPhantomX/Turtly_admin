@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from datetime import time
 from kivy.uix.gridlayout import GridLayout
 from kivymd.app import MDApp
@@ -30,8 +31,7 @@ from services.horario_service import (
 )
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
+# Color principal definido en views.estilos.
 
 DIAS = {
     1: "Lun",
@@ -69,7 +69,7 @@ class FormularioHorarioScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         # =====================================
@@ -160,7 +160,7 @@ class FormularioHorarioScreen(MDScreen):
         self.buscador = MDTextField(
             MDTextFieldHintText(
                 text="Buscar recurso"
-            ),
+            ), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             multiline=False,
             size_hint=(0.55, None),
@@ -319,7 +319,7 @@ class FormularioHorarioScreen(MDScreen):
         self.campo_apertura = MDTextField(
             MDTextFieldHintText(
                 text="Apertura (HH:MM)"
-            ),
+            ), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             multiline=False
         )
@@ -327,7 +327,7 @@ class FormularioHorarioScreen(MDScreen):
         self.campo_cierre = MDTextField(
             MDTextFieldHintText(
                 text="Cierre (HH:MM)"
-            ),
+            ), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             multiline=False
         )

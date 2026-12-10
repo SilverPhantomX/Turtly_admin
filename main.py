@@ -1,4 +1,8 @@
 from kivymd.app import MDApp
+from kivymd.uix.boxlayout import MDBoxLayout
+from views.componentes import logo
+from views.estilos import AZUL, FONDO, LOGO
+from kivy.utils import platform
 from kivy.core.window import Window
 from kivymd.uix.screenmanager import MDScreenManager
 from kivymd.uix.label import MDLabel
@@ -33,7 +37,8 @@ from views.establecimientos_inactivos import EstablecimientosInactivosScreen
 
 
 
-Window.size = (400, 600)
+if platform in ("win", "linux", "macosx"):
+    Window.size = (400, 600)
 
 
 class TurtlyAdminApp(MDApp):
@@ -42,7 +47,10 @@ class TurtlyAdminApp(MDApp):
 
         self.title = "Turtly Admin"
 
-        Window.clearcolor = (1, 1, 1, 1)
+        self.icon = LOGO
+        self.theme_cls.theme_style = "Light"
+        self.theme_cls.primary_palette = "Lightseagreen"
+        Window.clearcolor = FONDO
 
         # Servicio de sesión
         self.sesion = Sesion()
@@ -59,14 +67,12 @@ class TurtlyAdminApp(MDApp):
         
         sm.add_widget(GestionScreen(name="gestion"))
 
-        carga.add_widget(
-            MDLabel(
-                text="Cargando Turtly Admin...",
-                halign="center",
-                theme_text_color="Custom",
-                text_color=(0, 0, 0, 1)
-            )
-        )
+        columna = MDBoxLayout(orientation="vertical", adaptive_height=True,
+                              pos_hint={"center_y": 0.5})
+        columna.add_widget(logo(120))
+        columna.add_widget(MDLabel(text="Cargando Turtly Admin...", halign="center",
+                                    adaptive_height=True, theme_text_color="Custom", text_color=AZUL))
+        carga.add_widget(columna)
 
         sm.add_widget(carga)
 

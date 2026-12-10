@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
@@ -29,9 +30,7 @@ from services.establecimiento_service import (
 )
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
-
+# Color principal definido en views.estilos.
 
 class ConfiguracionScreen(MDScreen):
 
@@ -54,7 +53,7 @@ class ConfiguracionScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         # =====================================
@@ -383,7 +382,7 @@ class ConfiguracionScreen(MDScreen):
         self.campo_instrucciones = MDTextField(
             MDTextFieldHintText(
                 text="Instrucciones para el usuario"
-            ),
+            ), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             multiline=True,
             size_hint_y=None,
@@ -492,7 +491,7 @@ class ConfiguracionScreen(MDScreen):
     def crear_campo(self, clave, titulo):
 
         campo = MDTextField(
-            MDTextFieldHintText(text=titulo),
+            MDTextFieldHintText(text=titulo), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             multiline=False,
             input_filter="int",

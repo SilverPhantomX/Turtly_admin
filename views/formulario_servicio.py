@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from decimal import Decimal, InvalidOperation
 import re
 
@@ -13,9 +14,7 @@ from views.componentes import mostrar_dialogo
 from services.tareas import ejecutar_tarea
 from services.servicio_service import crear_servicio, editar_servicio
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
-
+# Color principal definido en views.estilos.
 
 class FormularioServicioScreen(MDScreen):
     def __init__(self, **kwargs):
@@ -23,7 +22,7 @@ class FormularioServicioScreen(MDScreen):
         self.procesando = False
         self.modo = 'crear'
         self.servicio_actual = None
-        layout = MDBoxLayout(orientation='vertical', md_bg_color=BLANCO)
+        layout = MDBoxLayout(orientation='vertical', md_bg_color=FONDO)
 
         # Encabezado
         header = MDBoxLayout(orientation='horizontal', size_hint_y=None,
@@ -90,7 +89,7 @@ class FormularioServicioScreen(MDScreen):
         self.limpiar()
 
     def crear_campo(self, titulo):
-        return MDTextField(MDTextFieldHintText(text=titulo), mode='outlined',
+        return MDTextField(MDTextFieldHintText(text=titulo), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL, mode='outlined',
                            multiline=False, size_hint_y=None, height=dp(56))
 
     def preparar_creacion(self):

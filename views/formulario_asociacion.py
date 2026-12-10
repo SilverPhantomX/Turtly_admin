@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
@@ -28,9 +29,7 @@ from services.asociacion_service import (
 )
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
-
+# Color principal definido en views.estilos.
 
 class FormularioAsociacionScreen(MDScreen):
 
@@ -49,7 +48,7 @@ class FormularioAsociacionScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         # ENCABEZADO
@@ -129,7 +128,7 @@ class FormularioAsociacionScreen(MDScreen):
         self.buscador_recursos = MDTextField(
             MDTextFieldHintText(
                 text="Buscar recurso"
-            ),
+            ), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             size_hint_y=None,
             height=dp(56)
@@ -170,7 +169,7 @@ class FormularioAsociacionScreen(MDScreen):
         self.buscador_servicios = MDTextField(
             MDTextFieldHintText(
                 text="Buscar servicio"
-            ),
+            ), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             size_hint_y=None,
             height=dp(56)

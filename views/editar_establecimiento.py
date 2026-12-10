@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from decimal import Decimal, InvalidOperation
 import re
 
@@ -38,8 +39,8 @@ from services.establecimiento_service import (
 )
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
+# Color principal definido en views.estilos.
+
 ROJO = (0.78, 0.15, 0.15, 1)
 
 
@@ -65,7 +66,7 @@ class EditarEstablecimientoScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         # =====================================
@@ -434,7 +435,7 @@ class EditarEstablecimientoScreen(MDScreen):
         campo = MDTextField(
             MDTextFieldHintText(
                 text=titulo
-            ),
+            ), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             multiline=multiline,
             size_hint_y=None,

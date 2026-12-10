@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
@@ -37,8 +38,8 @@ from kivymd.uix.dialog import (
 )
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
+# Color principal definido en views.estilos.
+
 VERDE = (0.1, 0.6, 0.3, 1)
 GRIS = (0.5, 0.5, 0.5, 1)
 
@@ -73,7 +74,7 @@ class HorariosScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         # =====================================
@@ -166,7 +167,7 @@ class HorariosScreen(MDScreen):
         self.buscador = MDTextField(
             MDTextFieldHintText(
                 text="Buscar recurso"
-            ),
+            ), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             size_hint_y=None,
             height=dp(56),
@@ -670,7 +671,7 @@ class HorariosScreen(MDScreen):
             else 76
         )
 
-        tarjeta = MDCard(
+        tarjeta = MDCard(md_bg_color=BLANCO, theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", 
             orientation="vertical",
             size_hint_y=None,
             height=dp(altura),

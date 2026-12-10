@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
@@ -14,8 +15,8 @@ from views.componentes import mostrar_dialogo
 from services.tareas import ejecutar_tarea
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
+# Color principal definido en views.estilos.
+
 ROJO = (0.75, 0.15, 0.15, 1)
 
 
@@ -28,7 +29,7 @@ class PerfilScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         layout.add_widget(Header("Mi perfil"))
@@ -133,14 +134,14 @@ class PerfilScreen(MDScreen):
 
     def crear_tarjeta(self):
 
-        return MDCard(
+        return MDCard(theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", 
             orientation="vertical",
             size_hint_y=None,
             height=dp(150),
             padding=dp(15),
             spacing=dp(12),
             radius=[dp(12)],
-            md_bg_color=(0.94, 0.96, 0.98, 1)
+            md_bg_color=AZUL_SUAVE
         )
 
     def on_pre_enter(self, *args):

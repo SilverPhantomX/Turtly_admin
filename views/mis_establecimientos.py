@@ -1,3 +1,5 @@
+from views.componentes import logo
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
@@ -20,14 +22,13 @@ from services.establecimiento_service import (
 )
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
+# Color principal definido en views.estilos.
+
 GRIS = (0.45, 0.48, 0.52, 1)
 VERDE = (0.1, 0.6, 0.3, 1)
 
-FONDO_TARJETA = (0.95, 0.97, 0.99, 1)
-FONDO_ICONO = (0.87, 0.92, 0.96, 1)
-BORDE = (0.85, 0.89, 0.93, 1)
+FONDO_TARJETA = BLANCO
+FONDO_ICONO = AZUL_SUAVE
 
 
 class MisEstablecimientosScreen(MDScreen):
@@ -41,7 +42,7 @@ class MisEstablecimientosScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         # =====================================
@@ -56,12 +57,7 @@ class MisEstablecimientosScreen(MDScreen):
             md_bg_color=AZUL
         )
 
-        header.add_widget(
-            MDBoxLayout(
-                size_hint_x=None,
-                width=dp(40)
-            )
-        )
+        header.add_widget(logo(40, LOGO_BLANCO))
 
         titulos = MDBoxLayout(
             orientation="vertical"

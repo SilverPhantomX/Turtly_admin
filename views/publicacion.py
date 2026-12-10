@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from kivy.metrics import dp
 
 from kivymd.app import MDApp
@@ -33,8 +34,8 @@ from services.establecimiento_service import (
 )
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
+# Color principal definido en views.estilos.
+
 VERDE = (0.1, 0.6, 0.3, 1)
 GRIS = (0.5, 0.5, 0.5, 1)
 NARANJA = (0.9, 0.5, 0.1, 1)
@@ -104,7 +105,7 @@ class PublicacionScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         # =====================================
@@ -198,7 +199,7 @@ class PublicacionScreen(MDScreen):
         # ESTADO DE PUBLICACIÓN
         # =====================================
 
-        tarjeta_estado = MDCard(
+        tarjeta_estado = MDCard(md_bg_color=BLANCO, theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", 
             orientation="vertical",
             size_hint_y=None,
             height=dp(125),
@@ -648,7 +649,7 @@ class PublicacionScreen(MDScreen):
             False
         )
 
-        tarjeta = MDCard(
+        tarjeta = MDCard(md_bg_color=BLANCO, theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", 
             orientation="horizontal",
             size_hint_y=None,
             height=dp(76),

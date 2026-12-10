@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from kivy.metrics import dp
 from kivy.uix.image import AsyncImage
 
@@ -36,8 +37,8 @@ from services.establecimiento_service import (
 )
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
+# Color principal definido en views.estilos.
+
 VERDE = (0.1, 0.6, 0.3, 1)
 GRIS = (0.5, 0.5, 0.5, 1)
 GRIS_CLARO = (0.93, 0.93, 0.95, 1)
@@ -61,7 +62,7 @@ class ImagenesScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         # =====================================
@@ -530,7 +531,7 @@ class ImagenesScreen(MDScreen):
 
         puede_editar = self.puede_editar()
 
-        tarjeta = MDCard(
+        tarjeta = MDCard(md_bg_color=BLANCO, theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", 
             orientation="vertical",
             size_hint_y=None,
             height=dp(

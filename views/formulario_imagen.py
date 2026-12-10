@@ -1,3 +1,4 @@
+from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from urllib.parse import urlsplit
 
 from kivy.metrics import dp
@@ -28,8 +29,8 @@ from services.imagen_service import (
 )
 
 
-AZUL = (0.004, 0.337, 0.557, 1)
-BLANCO = (1, 1, 1, 1)
+# Color principal definido en views.estilos.
+
 GRIS = (0.5, 0.5, 0.5, 1)
 GRIS_CLARO = (0.93, 0.93, 0.95, 1)
 
@@ -49,7 +50,7 @@ class FormularioImagenScreen(MDScreen):
 
         layout = MDBoxLayout(
             orientation="vertical",
-            md_bg_color=BLANCO
+            md_bg_color=FONDO
         )
 
         # =====================================
@@ -178,7 +179,7 @@ class FormularioImagenScreen(MDScreen):
         self.campo_url = MDTextField(
             MDTextFieldHintText(
                 text="URL de la imagen *"
-            ),
+            ), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             multiline=False,
             size_hint_y=None,
@@ -218,7 +219,7 @@ class FormularioImagenScreen(MDScreen):
         self.campo_descripcion = MDTextField(
             MDTextFieldHintText(
                 text="Descripción (opcional)"
-            ),
+            ), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             multiline=True,
             size_hint_y=None,
@@ -252,7 +253,7 @@ class FormularioImagenScreen(MDScreen):
         self.campo_orden = MDTextField(
             MDTextFieldHintText(
                 text="Orden de visualización"
-            ),
+            ), theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL,
             mode="outlined",
             multiline=False,
             input_filter="int",
