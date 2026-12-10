@@ -8,6 +8,7 @@ from kivymd.uix.card import MDCard
 from kivymd.uix.button import MDButton, MDButtonText, MDButtonIcon
 from kivy.metrics import dp
 
+from services.personal_service import puede_consultar_personal
 from views.header import Header
 from views.barra_navegacion import BarraNavegacion
 from views.componentes import mostrar_dialogo
@@ -145,14 +146,9 @@ class GestionScreen(MDScreen):
             "bloqueos"
         )
 
-        # Personal
-        self.crear_seccion("Equipo de trabajo")
-
-        self.crear_opcion(
-            "Personal",
-            "account-group",
-            "personal"
-        )
+        if puede_consultar_personal(membresia):
+            self.crear_seccion("Equipo de trabajo")
+            self.crear_opcion("Personal", "account-group", "personal")
 
     def crear_seccion(self, titulo):
 

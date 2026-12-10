@@ -11,7 +11,11 @@ from kivy.uix.screenmanager import NoTransition
 from kivy.clock import Clock
 from views.crear_establecimiento import CrearEstablecimientoScreen
 from views.inicio import InicioScreen
+from views.detalle_reserva import DetalleReservaScreen
+from views.reservas import ReservasScreen
+from views.verificar_codigo import VerificarCodigoScreen
 from views.gestion import GestionScreen
+from views.personal import PersonalScreen
 from services.sesion import Sesion
 from services.tareas import ejecutar_tarea
 from views.perfil import PerfilScreen
@@ -61,11 +65,15 @@ class TurtlyAdminApp(MDApp):
         # Administrador de pantallas
         sm = MDScreenManager( transition=NoTransition())
         sm.add_widget(InicioScreen(name="inicio"))
+        sm.add_widget(ReservasScreen(name="reservas"))
+        sm.add_widget(DetalleReservaScreen(name="detalle_reserva"))
+        sm.add_widget(VerificarCodigoScreen(name="verificar_codigo"))
 
         # Pantalla de carga
         carga = MDScreen(name="carga")
         
         sm.add_widget(GestionScreen(name="gestion"))
+        sm.add_widget(PersonalScreen(name="personal"))
 
         columna = MDBoxLayout(orientation="vertical", adaptive_height=True,
                               pos_hint={"center_y": 0.5})

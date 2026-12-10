@@ -1,138 +1,262 @@
-from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
-from kivymd.app import MDApp
-from kivymd.uix.screen import MDScreen
-from kivymd.uix.boxlayout import MDBoxLayout
-from kivymd.uix.scrollview import MDScrollView
-from kivymd.uix.label import MDLabel
-from kivymd.uix.card import MDCard
-from kivymd.uix.gridlayout import MDGridLayout
-from kivymd.uix.button import MDButton, MDButtonText
 from kivy.metrics import dp
+from kivymd.app import MDApp
+from kivymd.uix.boxlayout import MDBoxLayout
+from kivymd.uix.button import MDIconButton
+from kivymd.uix.gridlayout import MDGridLayout
+from kivymd.uix.label import MDLabel
+from kivymd.uix.screen import MDScreen
+from kivymd.uix.scrollview import MDScrollView
 
-from views.header import Header, BLANCO
-from views.barra_navegacion import BarraNavegacion
-from views.componentes import mostrar_dialogo
+from services.reserva_service import obtener_reservas, obtener_resumen_reservas, puede_administrar_reservas
 from services.tareas import ejecutar_tarea
-from services.reserva_service import obtener_resumen_reservas
+from views.barra_navegacion import BarraNavegacion
+from views.componentes import ajustar_ancho, boton_contorno, boton_enlace, chip, mostrar_dialogo, tarjeta
+from views.estilos import AZUL, AZUL_SUAVE, BLANCO, BORDE, FONDO, GRIS_ICONO, GUINDA
+from views.formato_reservas import COLORES_ESTADO, horario_reserva
+from views.header import Header
+
+
+LIMITE_PROXIMAS = 3
 
 
 class InicioScreen(MDScreen):
     CAMPOS = {
-        'Total': 'total', 'Próximas': 'proximas', 'Pendientes': 'pendientes',
-        'Confirmadas': 'confirmadas', 'Finalizadas': 'finalizadas',
-        'Canceladas': 'canceladas', 'Rechazadas': 'rechazadas',
-        'Expiradas': 'expiradas', 'No asistieron': 'no_asistio',
+        "Total": "total", "Próximas": "proximas", "Pendientes": "pendientes",
+        "Confirmadas": "confirmadas", "Finalizadas": "finalizadas",
+        "Canceladas": "canceladas", "Rechazadas": "rechazadas",
+        "Expiradas": "expiradas", "No asistieron": "no_asistio",
     }
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self._consulta = 0
-        layout = MDBoxLayout(orientation='vertical', md_bg_color=FONDO)
-        layout.add_widget(Header('Turtly Admin'))
-        scroll = MDScrollView()
-        contenido = MDBoxLayout(orientation='vertical', adaptive_height=True,
-                                padding=dp(20), spacing=dp(15))
-        self.lbl_nombre = MDLabel(text='', bold=True, adaptive_height=True)
-        self.lbl_rol = MDLabel(text='', adaptive_height=True)
-        self.lbl_estado = MDLabel(text='', adaptive_height=True)
-        for etiqueta in (self.lbl_nombre, self.lbl_rol, self.lbl_estado):
-            contenido.add_widget(etiqueta)
-        boton_cambiar = MDButton(MDButtonText(text='Cambiar establecimiento'), style='outlined')
-        boton_cambiar.bind(on_release=self.volver)
-        contenido.add_widget(boton_cambiar)
-        contenido.add_widget(MDLabel(text='Resumen de reservas', bold=True, adaptive_height=True))
-        resumen = MDGridLayout(cols=2, adaptive_height=True, spacing=dp(10))
-        self.indicadores = {}
-        for estado in self.CAMPOS:
-            resumen.add_widget(self.crear_indicador(estado))
-        contenido.add_widget(resumen)
-        contenido.add_widget(MDLabel(text='Accesos rápidos', bold=True, adaptive_height=True))
-        accesos = MDGridLayout(cols=2, adaptive_height=True, spacing=dp(10))
+        self.version_carga = 0
+        self.cargas = set()
+
+        layout = MDBoxLayout(orientation="vertical", md_bg_color=FONDO)
+        header = Header()
+        self.actualizar = MDIconButton(
+            icon="refresh", theme_icon_color="Custom", icon_color=BLANCO,
+            pos_hint={"center_y": 0.5}, on_release=self.cargar_dashboard, disabled=True,
+        )
+        header.add_widget(self.actualizar)
+        layout.add_widget(header)
+
+        scroll = MDScrollView(do_scroll_x=False)
+        contenido = MDBoxLayout(orientation="vertical", adaptive_height=True, spacing=dp(10))
+        ajustar_ancho(contenido)
+        self.lbl_nombre = MDLabel(bold=True, font_style="Title", role="large", adaptive_height=True)
+        self.lbl_establecimiento = MDLabel(
+            adaptive_height=True, theme_text_color="Custom", text_color=GRIS_ICONO,
+        )
+        contenido.add_widget(self.lbl_nombre)
+        contenido.add_widget(self.lbl_establecimiento)
+        contenido.add_widget(boton_enlace("Cambiar establecimiento", self.volver))
+
+        contenido.add_widget(self.titulo("Resumen de reservas"))
+        self.resumen = MDBoxLayout(orientation="vertical", adaptive_height=True)
+        contenido.add_widget(self.resumen)
+
+        fila_proximas = MDBoxLayout(adaptive_height=True, spacing=dp(8))
+        titulo_proximas = self.titulo("Próximas reservas")
+        titulo_proximas.pos_hint = {"center_y": 0.5}
+        fila_proximas.add_widget(titulo_proximas)
+        self.ver_reservas = boton_enlace("Ver reservas", lambda *_: self.navegar("reservas"))
+        self.ver_reservas.pos_hint = {"center_y": 0.5}
+        fila_proximas.add_widget(self.ver_reservas)
+        contenido.add_widget(fila_proximas)
+        self.proximas = MDBoxLayout(orientation="vertical", adaptive_height=True, spacing=dp(8))
+        contenido.add_widget(self.proximas)
+
+        contenido.add_widget(self.titulo("Accesos rápidos"))
+        accesos = MDGridLayout(cols=2, adaptive_height=True, spacing=dp(8))
         for titulo, pantalla in (
-            ('Reservas', 'reservas'),
-            ('Calendario', 'calendario'),
-            ('Verificar acceso', 'verificar_acceso'),
-            ('Gestión', 'gestion'),
+            ("Reservas", "reservas"),
+            ("Calendario", "calendario"),
+            ("Verificar acceso", "verificar_codigo"),
+            ("Gestión", "gestion"),
         ):
-            accesos.add_widget(self.crear_acceso(titulo, pantalla))
+            boton = boton_contorno(titulo, AZUL, lambda _, destino=pantalla: self.navegar(destino))
+            if pantalla == "verificar_codigo":
+                self.verificar_acceso = boton
+            elif pantalla == "reservas":
+                self.acceso_reservas = boton
+            accesos.add_widget(boton)
         contenido.add_widget(accesos)
         scroll.add_widget(contenido)
         layout.add_widget(scroll)
-        layout.add_widget(BarraNavegacion(pantalla_actual='inicio'))
+        layout.add_widget(BarraNavegacion(pantalla_actual="inicio"))
         self.add_widget(layout)
 
-    def crear_indicador(self, estado):
-        tarjeta = MDCard(theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", orientation='vertical', size_hint_y=None, height=dp(100),
-                         padding=dp(10), radius=[dp(12)], md_bg_color=AZUL_SUAVE)
-        cantidad = MDLabel(text='--', bold=True, halign='center', font_style='Headline')
-        self.indicadores[estado] = cantidad
-        tarjeta.add_widget(cantidad)
-        tarjeta.add_widget(MDLabel(text=estado, halign='center'))
-        return tarjeta
-
-    def crear_acceso(self, titulo, pantalla):
-        tarjeta = MDCard(md_bg_color=BLANCO, theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", orientation='vertical', size_hint_y=None, height=dp(70),
-                         padding=dp(5), radius=[dp(12)])
-        boton = MDButton(MDButtonText(text=titulo), style='text', pos_hint={'center_x': 0.5})
-        boton.bind(on_release=lambda *args: self.navegar(pantalla))
-        tarjeta.add_widget(boton)
-        return tarjeta
+    @staticmethod
+    def titulo(texto):
+        return MDLabel(text=texto, bold=True, font_style="Title", role="medium", adaptive_height=True)
 
     def on_pre_enter(self, *args):
         membresia = MDApp.get_running_app().establecimiento_actual
         if membresia is None:
             return
-        establecimiento = membresia['establecimiento']
-        self.lbl_nombre.text = establecimiento['nombre']
-        self.lbl_rol.text = f"Rol: {membresia['rol'].capitalize()}"
-        self.lbl_estado.text = 'Estado: Publicado' if establecimiento['publicado'] else 'Estado: No publicado'
-        self.cargar_resumen()
+        establecimiento = membresia["establecimiento"]
+        id_establecimiento = establecimiento["id_establecimiento"]
+        self.lbl_nombre.text = establecimiento["nombre"]
+        publicacion = "Publicado" if establecimiento["publicado"] else "No publicado"
+        self.lbl_establecimiento.text = f"{membresia['rol'].capitalize()}  ·  {publicacion}"
+        autorizado = puede_administrar_reservas(membresia, id_establecimiento)
+        self.actualizar.disabled = not autorizado
+        self.habilitar_accesos_reservas(autorizado)
+        if autorizado:
+            self.cargar_dashboard()
+        else:
+            self.mostrar_mensaje(self.resumen, "No tienes acceso al resumen de reservas.", error=True)
+            self.mostrar_mensaje(self.proximas, "No tienes acceso a las próximas reservas.", error=True)
 
-    def cargar_resumen(self):
+    def on_pre_leave(self, *args):
+        self.version_carga += 1
+        self.cargas.clear()
+        self.resumen.clear_widgets()
+        self.proximas.clear_widgets()
+
+    def cargar_dashboard(self, *args):
+        if self.manager.current != self.name or self.cargas:
+            return
+        membresia = MDApp.get_running_app().establecimiento_actual
+        if membresia is not None:
+            self.habilitar_accesos_reservas(
+                puede_administrar_reservas(membresia, membresia["establecimiento"]["id_establecimiento"]),
+            )
+        self.cargar_seccion(self.resumen, obtener_resumen_reservas, self.mostrar_resumen)
+        self.cargar_seccion(self.proximas, self.consultar_proximas, self.mostrar_proximas)
+
+    def habilitar_accesos_reservas(self, habilitados):
+        self.ver_reservas.disabled = self.acceso_reservas.disabled = self.verificar_acceso.disabled = not habilitados
+
+    @staticmethod
+    def consultar_proximas(sesion, id_establecimiento):
+        return obtener_reservas(sesion, id_establecimiento, {
+            "solo_proximas": True, "limite": LIMITE_PROXIMAS,
+        })
+
+    def cargar_seccion(self, seccion, consultar, mostrar):
+        if self.manager.current != self.name or seccion in self.cargas:
+            return
         app = MDApp.get_running_app()
         membresia = app.establecimiento_actual
         if membresia is None:
             return
-        id_est = membresia['establecimiento']['id_establecimiento']
-        self._consulta += 1
-        consulta = self._consulta
-        for indicador in self.indicadores.values():
-            indicador.text = '--'
+        id_establecimiento = membresia["establecimiento"]["id_establecimiento"]
+        if not puede_administrar_reservas(membresia, id_establecimiento):
+            return
+
+        self.cargas.add(seccion)
+        self.actualizar.disabled = True
+        self.mostrar_mensaje(seccion, "Cargando resumen…" if seccion is self.resumen else "Cargando próximas reservas…")
+        version = self.version_carga
+        sesion = app.sesion
+
+        def completar(respuesta, error=None):
+            if version != self.version_carga or self.manager.current != self.name:
+                return
+            self.cargas.discard(seccion)
+            autorizado = puede_administrar_reservas(app.establecimiento_actual, id_establecimiento)
+            self.actualizar.disabled = bool(self.cargas) or not autorizado
+            if not autorizado:
+                return
+
+            codigo = respuesta.status_code if respuesta is not None else 401
+            if error is None and codigo == 200:
+                try:
+                    mostrar(respuesta.json(), id_establecimiento)
+                    return
+                except (AttributeError, KeyError, TypeError, ValueError):
+                    error = "El servidor devolvió una respuesta inválida."
+
+            if error is None and codigo in (401, 403):
+                self.habilitar_accesos_reservas(False)
+                mensaje = "La sesión no está activa." if codigo == 401 else "No tienes acceso a estos datos de reservas."
+                self.mostrar_mensaje(seccion, mensaje, error=True)
+                return
+
+            self.mostrar_mensaje(seccion, error or "No se pudieron cargar los datos.", error=True)
+            seccion.add_widget(boton_enlace(
+                "Reintentar", lambda *_: self.cargar_seccion(seccion, consultar, mostrar),
+            ))
+
         ejecutar_tarea(
-            tarea=lambda: obtener_resumen_reservas(app.sesion, id_est),
-            al_completar=lambda respuesta: self.resultado_resumen(respuesta, id_est, consulta),
-            al_error=lambda mensaje: self.error_resumen(mensaje, id_est, consulta),
+            tarea=lambda: consultar(sesion, id_establecimiento),
+            al_completar=completar,
+            al_error=lambda mensaje: completar(None, mensaje),
         )
 
-    def establecimiento_coincide(self, id_est, consulta):
+    def mostrar_resumen(self, datos, id_establecimiento):
+        if datos["id_establecimiento"] != id_establecimiento:
+            raise ValueError
+        indicadores = MDGridLayout(cols=3, adaptive_height=True, spacing=dp(8))
+        for titulo, campo in self.CAMPOS.items():
+            tarjeta_indicador = MDBoxLayout(
+                orientation="vertical", size_hint_y=None, height=dp(58),
+                padding=(dp(4), dp(4)), radius=[dp(12)], line_color=BORDE, md_bg_color=AZUL_SUAVE,
+            )
+            tarjeta_indicador.add_widget(MDLabel(
+                text=str(datos[campo]), bold=True, halign="center", font_style="Headline", role="small",
+            ))
+            tarjeta_indicador.add_widget(MDLabel(
+                text=titulo, halign="center", font_style="Label", role="medium", adaptive_height=True,
+            ))
+            indicadores.add_widget(tarjeta_indicador)
+        self.resumen.clear_widgets()
+        self.resumen.add_widget(indicadores)
+
+    def mostrar_proximas(self, reservas, id_establecimiento):
+        if not isinstance(reservas, list):
+            raise ValueError
+        if not reservas:
+            self.mostrar_mensaje(self.proximas, "No hay próximas reservas.")
+            return
+
+        tarjetas = []
+        for reserva in reservas:
+            if reserva["id_establecimiento"] != id_establecimiento:
+                raise ValueError
+            id_reserva = reserva["id_reserva"]
+            estado = reserva["estado"]
+            encabezado = MDBoxLayout(adaptive_height=True, spacing=dp(8))
+            encabezado.add_widget(MDLabel(text=f"#{id_reserva}", bold=True))
+            encabezado.add_widget(chip(estado, COLORES_ESTADO[estado]))
+            tarjetas.append(tarjeta(
+                encabezado,
+                MDLabel(text=horario_reserva(reserva), bold=True, font_style="Body", role="medium",
+                        adaptive_height=True),
+                MDLabel(text=f'{reserva["servicio"]["nombre"]}  ·  {reserva["recurso"]["nombre"]}',
+                        font_style="Body", role="medium", adaptive_height=True),
+                MDLabel(text=reserva["usuario"]["nombre"], font_style="Body", role="medium",
+                        adaptive_height=True, theme_text_color="Custom", text_color=GRIS_ICONO),
+                boton_enlace("Ver detalle", lambda _, r=id_reserva: self.abrir_detalle(id_establecimiento, r)),
+                color=BLANCO,
+            ))
+        self.proximas.clear_widgets()
+        for tarjeta_reserva in tarjetas:
+            self.proximas.add_widget(tarjeta_reserva)
+
+    @staticmethod
+    def mostrar_mensaje(seccion, texto, error=False):
+        seccion.clear_widgets()
+        seccion.add_widget(MDLabel(
+            text=texto, adaptive_height=True, theme_text_color="Custom",
+            text_color=GUINDA if error else GRIS_ICONO,
+        ))
+
+    def abrir_detalle(self, id_establecimiento, id_reserva):
         membresia = MDApp.get_running_app().establecimiento_actual
-        return (membresia is not None and self.manager is not None
-                and self.manager.current == self.name and self._consulta == consulta
-                and membresia['establecimiento']['id_establecimiento'] == id_est)
-
-    def resultado_resumen(self, respuesta, id_est, consulta):
-        if not self.establecimiento_coincide(id_est, consulta):
-            return
-        if respuesta is None or respuesta.status_code != 200:
-            self.error_resumen('No se pudo obtener el resumen de reservas.', id_est, consulta)
-            return
-        try:
-            datos = respuesta.json()
-            for titulo, campo in self.CAMPOS.items():
-                self.indicadores[titulo].text = str(datos.get(campo, '--'))
-        except (ValueError, AttributeError):
-            self.error_resumen('Respuesta del servidor no válida.', id_est, consulta)
-
-    def error_resumen(self, mensaje, id_est, consulta):
-        if self.establecimiento_coincide(id_est, consulta):
-            mostrar_dialogo('Error', mensaje)
+        if self.manager.current == self.name and puede_administrar_reservas(membresia, id_establecimiento):
+            detalle = self.manager.get_screen("detalle_reserva")
+            detalle.preparar(id_establecimiento, id_reserva, pantalla_origen=self.name)
+            self.manager.current = detalle.name
 
     def navegar(self, pantalla):
         if self.manager.has_screen(pantalla):
             self.manager.current = pantalla
         else:
-            mostrar_dialogo('Turtly Admin', 'Esta funcionalidad está en desarrollo.')
+            mostrar_dialogo("Turtly Admin", "Esta funcionalidad está en desarrollo.")
 
     def volver(self, *args):
         MDApp.get_running_app().establecimiento_actual = None
-        self.manager.current = 'mis_establecimientos'
+        self.manager.current = "mis_establecimientos"

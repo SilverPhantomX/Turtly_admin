@@ -159,10 +159,12 @@ def ajustar_ancho(caja):
     caja.bind(width=ajustar)
     ajustar()
 
-def campo_texto(hint, icono, password=False):
-    """Campo con contorno, ícono a la izquierda y el azul de la marca al enfocarlo."""
-    return MDTextField(MDTextFieldLeadingIcon(icon=icono),
-                       MDTextFieldHintText(text=hint),
+def campo_texto(hint, icono=None, password=False):
+    """Campo con contorno e ícono opcional a la izquierda."""
+    partes = [MDTextFieldHintText(text=hint)]
+    if icono:
+        partes.insert(0, MDTextFieldLeadingIcon(icon=icono))
+    return MDTextField(*partes,
                        mode="outlined", password=password, multiline=False,
                        theme_line_color="Custom", line_color_normal=BORDE, line_color_focus=AZUL)
 
