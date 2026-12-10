@@ -32,3 +32,69 @@ def obtener_establecimiento_admin(
     return sesion.get(
         f"/establecimientos/{id_establecimiento}/admin"
     )
+    
+def editar_establecimiento(
+    sesion,
+    id_establecimiento,
+    datos
+):
+
+    return sesion.patch(
+        f"/establecimientos/{id_establecimiento}",
+        datos=datos
+    )
+    
+def obtener_requisitos_publicacion(
+    sesion,
+    id_establecimiento
+):
+
+    return sesion.get(
+        f"/establecimientos/{id_establecimiento}/requisitos-publicacion"
+    )
+
+
+def publicar_establecimiento(
+    sesion,
+    id_establecimiento
+):
+
+    return sesion.patch(
+        f"/establecimientos/{id_establecimiento}/publicar"
+    )
+
+
+def despublicar_establecimiento(
+    sesion,
+    id_establecimiento
+):
+
+    return sesion.patch(
+        f"/establecimientos/{id_establecimiento}/despublicar"
+    )
+    
+def obtener_establecimientos_inactivos(sesion):
+
+    return sesion.get(
+        "/auth/mis-establecimientos-inactivos"
+    )
+
+
+def desactivar_establecimiento(
+    sesion,
+    id_establecimiento
+):
+
+    return sesion.patch(
+        f"/establecimientos/{id_establecimiento}/desactivar"
+    )
+
+
+def reactivar_establecimiento(
+    sesion,
+    id_establecimiento
+):
+
+    return sesion.patch(
+        f"/establecimientos/{id_establecimiento}/reactivar"
+    )

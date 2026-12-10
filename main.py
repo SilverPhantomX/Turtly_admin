@@ -24,6 +24,13 @@ from views.horarios import HorariosScreen
 from views.formulario_horario import FormularioHorarioScreen
 from views.bloqueos import BloqueosScreen
 from views.formulario_bloqueo import FormularioBloqueoScreen
+from views.editar_establecimiento import EditarEstablecimientoScreen
+from views.configuracion import ConfiguracionScreen
+from views.imagenes import ImagenesScreen
+from views.formulario_imagen import FormularioImagenScreen
+from views.publicacion import PublicacionScreen
+from views.establecimientos_inactivos import EstablecimientosInactivosScreen
+
 
 
 Window.size = (400, 600)
@@ -82,6 +89,12 @@ class TurtlyAdminApp(MDApp):
         sm.add_widget(FormularioHorarioScreen(name="formulario_horario"))
         sm.add_widget(BloqueosScreen(name="bloqueos"))
         sm.add_widget(FormularioBloqueoScreen(name="formulario_bloqueo"))
+        sm.add_widget(EditarEstablecimientoScreen(name="editar_establecimiento"))
+        sm.add_widget(ConfiguracionScreen(name="configuracion"))
+        sm.add_widget(ImagenesScreen(name="imagenes"))
+        sm.add_widget(FormularioImagenScreen(name="formulario_imagen"))
+        sm.add_widget(PublicacionScreen(name="publicacion"))
+        sm.add_widget(EstablecimientosInactivosScreen(name="establecimientos_inactivos"))
 
         sm.current = "carga"
 

@@ -2,9 +2,16 @@ from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.scrollview import MDScrollView
-from kivymd.uix.label import MDLabel
+from kivymd.uix.label import MDLabel, MDIcon
 from kivymd.uix.card import MDCard
-from kivymd.uix.button import MDButton, MDButtonText
+
+from kivymd.uix.button import (
+    MDButton,
+    MDButtonText,
+    MDButtonIcon,
+    MDIconButton
+)
+
 from kivy.metrics import dp
 
 from services.tareas import ejecutar_tarea
@@ -15,6 +22,12 @@ from services.establecimiento_service import (
 
 AZUL = (0.004, 0.337, 0.557, 1)
 BLANCO = (1, 1, 1, 1)
+GRIS = (0.45, 0.48, 0.52, 1)
+VERDE = (0.1, 0.6, 0.3, 1)
+
+FONDO_TARJETA = (0.95, 0.97, 0.99, 1)
+FONDO_ICONO = (0.87, 0.92, 0.96, 1)
+BORDE = (0.85, 0.89, 0.93, 1)
 
 
 class MisEstablecimientosScreen(MDScreen):
@@ -23,91 +36,298 @@ class MisEstablecimientosScreen(MDScreen):
         super().__init__(**kwargs)
 
         self.procesando = False
+        self.version_carga = 0
+        self.membresias = []
 
         layout = MDBoxLayout(
             orientation="vertical",
             md_bg_color=BLANCO
         )
 
-        # Header
+        # =====================================
+        # ENCABEZADO
+        # =====================================
+
         header = MDBoxLayout(
+            orientation="horizontal",
             size_hint_y=None,
-            height=dp(70),
+            height=dp(80),
+            padding=[dp(8), dp(8)],
             md_bg_color=AZUL
         )
 
         header.add_widget(
+            MDBoxLayout(
+                size_hint_x=None,
+                width=dp(40)
+            )
+        )
+
+        titulos = MDBoxLayout(
+            orientation="vertical"
+        )
+
+        titulos.add_widget(
             MDLabel(
                 text="Turtly Admin",
                 halign="center",
                 bold=True,
+                theme_font_size="Custom",
+                font_size="23sp",
                 theme_text_color="Custom",
                 text_color=BLANCO
             )
         )
 
-        layout.add_widget(header)
-
-        # Contenido desplazable
-        scroll = MDScrollView()
-
-        contenido = MDBoxLayout(
-            orientation="vertical",
-            adaptive_height=True,
-            padding=dp(20),
-            spacing=dp(15)
+        titulos.add_widget(
+            MDLabel(
+                text="Panel de administración",
+                halign="center",
+                theme_font_size="Custom",
+                font_size="12sp",
+                theme_text_color="Custom",
+                text_color=(0.83, 0.91, 0.97, 1)
+            )
         )
 
-        contenido.add_widget(
+        header.add_widget(titulos)
+
+        self.boton_actualizar = MDIconButton(
+            icon="refresh",
+            theme_icon_color="Custom",
+            icon_color=BLANCO,
+            size_hint=(None, None),
+            size=(dp(40), dp(40)),
+            pos_hint={"center_y": 0.5}
+        )
+
+        self.boton_actualizar.bind(
+            on_release=self.actualizar
+        )
+
+        header.add_widget(
+            self.boton_actualizar
+        )
+
+        layout.add_widget(header)
+
+        # =====================================
+        # PRESENTACIÓN
+        # =====================================
+
+        presentacion = MDBoxLayout(
+            orientation="vertical",
+            size_hint_y=None,
+            height=dp(110),
+            padding=[dp(15), dp(10)],
+            spacing=dp(6)
+        )
+
+        presentacion.add_widget(
             MDLabel(
                 text="Mis establecimientos",
                 bold=True,
-                adaptive_height=True
+                theme_font_size="Custom",
+                font_size="21sp",
+                theme_text_color="Custom",
+                text_color=AZUL,
+                size_hint_y=None,
+                height=dp(30)
             )
         )
 
-        contenido.add_widget(
+        presentacion.add_widget(
             MDLabel(
-                text="Selecciona un establecimiento para administrarlo.",
-                adaptive_height=True
+                text=(
+                    "Selecciona el establecimiento "
+                    "que deseas administrar."
+                ),
+                theme_text_color="Custom",
+                text_color=GRIS
             )
+        )
+
+        fila_contador = MDBoxLayout(
+            size_hint_y=None,
+            height=dp(24)
+        )
+
+        fila_contador.add_widget(
+            MDLabel(
+                text="Establecimientos activos",
+                theme_font_size="Custom",
+                font_size="13sp",
+                theme_text_color="Custom",
+                text_color=GRIS
+            )
+        )
+
+        self.lbl_cantidad = MDLabel(
+            text="0",
+            halign="right",
+            bold=True,
+            theme_text_color="Custom",
+            text_color=AZUL,
+            size_hint_x=None,
+            width=dp(45)
+        )
+
+        fila_contador.add_widget(
+            self.lbl_cantidad
+        )
+
+        presentacion.add_widget(fila_contador)
+
+        layout.add_widget(presentacion)
+
+        # =====================================
+        # LISTADO DESPLAZABLE
+        # =====================================
+
+        self.scroll = MDScrollView(
+            do_scroll_x=False,
+            bar_width=dp(4)
         )
 
         self.lista = MDBoxLayout(
             orientation="vertical",
             adaptive_height=True,
+            padding=[dp(15), dp(6), dp(15), dp(12)],
             spacing=dp(12)
         )
 
-        contenido.add_widget(self.lista)
-        boton_crear = MDButton(
-            MDButtonText(text="+ Crear establecimiento"),
+        self.scroll.add_widget(self.lista)
+
+        layout.add_widget(self.scroll)
+
+        # =====================================
+        # SECCIÓN INFERIOR FIJA
+        # =====================================
+
+        footer = MDBoxLayout(
+            orientation="vertical",
+            size_hint_y=None,
+            height=dp(116),
+            padding=[dp(15), dp(10)],
+            spacing=dp(8),
+            md_bg_color=BLANCO
+        )
+
+        # Botón crear establecimiento
+
+        self.boton_crear = MDButton(
+            MDButtonIcon(
+                icon="plus",
+                theme_icon_color="Custom",
+                icon_color=BLANCO
+            ),
+            MDButtonText(
+                text="Crear establecimiento",
+                theme_text_color="Custom",
+                text_color=BLANCO
+            ),
             style="filled",
             theme_bg_color="Custom",
             md_bg_color=AZUL,
-            pos_hint={"center_x": 0.5}
+            theme_width="Custom",
+            theme_height="Custom",
+            size_hint=(1, None),
+            height=dp(44)
         )
 
-        boton_crear.bind(
+        self.boton_crear.bind(
             on_release=self.abrir_crear_establecimiento
         )
 
-        contenido.add_widget(boton_crear)
+        footer.add_widget(self.boton_crear)
 
-        scroll.add_widget(contenido)
-        layout.add_widget(scroll)
+        # Botón establecimientos inactivos
+
+        self.boton_inactivos = MDButton(
+            MDButtonIcon(
+                icon="archive-outline",
+                theme_icon_color="Custom",
+                icon_color=AZUL
+            ),
+            MDButtonText(
+                text="Establecimientos inactivos",
+                theme_text_color="Custom",
+                text_color=AZUL
+            ),
+            style="outlined",
+            theme_line_color="Custom",
+            line_color=AZUL,
+            theme_width="Custom",
+            theme_height="Custom",
+            size_hint=(1, None),
+            height=dp(44)
+        )
+
+        self.boton_inactivos.bind(
+            on_release=self.abrir_inactivos
+        )
+
+        footer.add_widget(
+            self.boton_inactivos
+        )
+
+        layout.add_widget(footer)
 
         self.add_widget(layout)
 
+    # =====================================
+    # ENTRADA Y SALIDA
+    # =====================================
+
     def on_pre_enter(self, *args):
+
+        self.procesando = False
+
         self.cargar_establecimientos()
+
+    def on_leave(self, *args):
+
+        self.version_carga += 1
+
+        self.procesando = False
+
+    def carga_vigente(self, version):
+
+        return (
+            version == self.version_carga
+            and self.manager.current
+            == "mis_establecimientos"
+        )
+
+    # =====================================
+    # ACTUALIZAR
+    # =====================================
+
+    def actualizar(self, *args):
+
+        if self.procesando:
+            return
+
+        self.cargar_establecimientos()
+
+    # =====================================
+    # CONSULTAR ESTABLECIMIENTOS
+    # =====================================
 
     def cargar_establecimientos(self):
 
         if self.procesando:
             return
 
+        self.version_carga += 1
+
+        version = self.version_carga
+
         self.procesando = True
+
+        self.membresias = []
+
+        self.lbl_cantidad.text = "—"
 
         self.lista.clear_widgets()
 
@@ -115,113 +335,364 @@ class MisEstablecimientosScreen(MDScreen):
             "Cargando establecimientos..."
         )
 
+        self.actualizar_controles()
+
         app = MDApp.get_running_app()
 
         ejecutar_tarea(
             tarea=lambda: obtener_mis_establecimientos(
                 app.sesion
             ),
-            al_completar=self.resultado_establecimientos,
-            al_error=self.error_establecimientos
+            al_completar=lambda respuesta:
+                self.resultado_establecimientos(
+                    respuesta,
+                    version
+                ),
+            al_error=lambda mensaje:
+                self.error_establecimientos(
+                    mensaje,
+                    version
+                )
         )
 
-    def resultado_establecimientos(self, respuesta):
+    # =====================================
+    # RESULTADO DE LA CONSULTA
+    # =====================================
+
+    def resultado_establecimientos(
+        self,
+        respuesta,
+        version
+    ):
+
+        if not self.carga_vigente(version):
+            return
 
         self.procesando = False
+
         self.lista.clear_widgets()
 
+        self.actualizar_controles()
+
         if respuesta is None:
-            self.mostrar_mensaje(
+
+            self.mostrar_error(
                 "No existe una sesión activa."
             )
+
             return
 
         if respuesta.status_code != 200:
-            self.mostrar_mensaje(
+
+            self.mostrar_error(
                 "No se pudieron obtener los establecimientos."
             )
+
             return
 
         membresias = respuesta.json()
 
-        if not membresias:
-            self.mostrar_mensaje(
-                "Todavía no administras ningún establecimiento."
-            )
+        self.membresias = sorted(
+            membresias,
+            key=lambda m: m["establecimiento"][
+                "nombre"
+            ].casefold()
+        )
+
+        self.lbl_cantidad.text = str(
+            len(self.membresias)
+        )
+
+        if not self.membresias:
+
+            self.mostrar_lista_vacia()
+
             return
 
-        for membresia in membresias:
+        for membresia in self.membresias:
+
             self.crear_tarjeta(membresia)
+
+        self.scroll.scroll_y = 1
+
+    # =====================================
+    # TARJETAS DE ESTABLECIMIENTOS
+    # =====================================
 
     def crear_tarjeta(self, membresia):
 
-        establecimiento = membresia["establecimiento"]
+        establecimiento = membresia[
+            "establecimiento"
+        ]
 
         tarjeta = MDCard(
             orientation="vertical",
             size_hint_y=None,
-            height=dp(175),
-            padding=dp(15),
+            height=dp(176),
+            padding=dp(12),
             spacing=dp(8),
+            radius=[dp(14)],
+            theme_bg_color="Custom",
+            md_bg_color=FONDO_TARJETA,
+            theme_line_color="Custom",
+            line_color=BORDE
+        )
+
+        # =====================================
+        # INFORMACIÓN PRINCIPAL
+        # =====================================
+
+        fila_principal = MDBoxLayout(
+            size_hint_y=None,
+            height=dp(70),
+            spacing=dp(12)
+        )
+
+        contenedor_icono = MDBoxLayout(
+            size_hint=(None, None),
+            size=(dp(56), dp(56)),
             radius=[dp(12)],
-            md_bg_color=(0.94, 0.96, 0.98, 1)
+            md_bg_color=FONDO_ICONO,
+            padding=dp(8),
+            pos_hint={"center_y": 0.5}
         )
 
-        tarjeta.add_widget(
-            MDLabel(
-                text=establecimiento["nombre"],
-                bold=True
+        contenedor_icono.add_widget(
+            MDIcon(
+                icon="store-outline",
+                theme_font_size="Custom",
+                font_size="30sp",
+                theme_icon_color="Custom",
+                icon_color=AZUL,
+                halign="center",
+                pos_hint={
+                    "center_x": 0.5,
+                    "center_y": 0.5
+                }
             )
         )
 
-        tarjeta.add_widget(
+        fila_principal.add_widget(
+            contenedor_icono
+        )
+
+        textos = MDBoxLayout(
+            orientation="vertical",
+            spacing=dp(2)
+        )
+
+        nombre = establecimiento["nombre"]
+
+        textos.add_widget(
             MDLabel(
-                text=establecimiento["ciudad"] or
-                "Ubicación no registrada"
+                text=nombre,
+                bold=True,
+                theme_font_size="Custom",
+                font_size="17sp",
+                shorten=True,
+                shorten_from="right"
             )
         )
 
-        tarjeta.add_widget(
-            MDLabel(
-                text=f"Rol: {membresia['rol'].capitalize()}"
+        ciudad = (
+            establecimiento.get("ciudad")
+            or "Ubicación no registrada"
+        )
+
+        fila_ciudad = MDBoxLayout(
+            spacing=dp(4)
+        )
+
+        fila_ciudad.add_widget(
+            MDIcon(
+                icon="map-marker-outline",
+                theme_font_size="Custom",
+                font_size="15sp",
+                theme_icon_color="Custom",
+                icon_color=GRIS,
+                size_hint_x=None,
+                width=dp(18)
             )
         )
 
-        estado = (
-            "Publicado"
-            if establecimiento["publicado"]
-            else "No publicado"
+        fila_ciudad.add_widget(
+            MDLabel(
+                text=ciudad,
+                theme_font_size="Custom",
+                font_size="13sp",
+                theme_text_color="Custom",
+                text_color=GRIS,
+                shorten=True,
+                shorten_from="right"
+            )
         )
 
-        tarjeta.add_widget(
-            MDLabel(text=f"Estado: {estado}")
+        textos.add_widget(fila_ciudad)
+
+        rol = membresia["rol"].capitalize()
+
+        textos.add_widget(
+            MDLabel(
+                text=f"Rol: {rol}",
+                theme_font_size="Custom",
+                font_size="12sp",
+                theme_text_color="Custom",
+                text_color=GRIS
+            )
         )
+
+        fila_principal.add_widget(textos)
+
+        tarjeta.add_widget(fila_principal)
+
+        # =====================================
+        # ESTADO DE PUBLICACIÓN
+        # =====================================
+
+        publicado = establecimiento["publicado"]
+
+        color_estado = (
+            VERDE if publicado else GRIS
+        )
+
+        fila_estado = MDBoxLayout(
+            size_hint_y=None,
+            height=dp(22),
+            spacing=dp(6)
+        )
+
+        fila_estado.add_widget(
+            MDIcon(
+                icon=(
+                    "check-circle-outline"
+                    if publicado
+                    else "eye-off-outline"
+                ),
+                theme_font_size="Custom",
+                font_size="18sp",
+                theme_icon_color="Custom",
+                icon_color=color_estado,
+                size_hint_x=None,
+                width=dp(22)
+            )
+        )
+
+        fila_estado.add_widget(
+            MDLabel(
+                text=(
+                    "Publicado"
+                    if publicado
+                    else "No publicado"
+                ),
+                theme_font_size="Custom",
+                font_size="13sp",
+                theme_text_color="Custom",
+                text_color=color_estado
+            )
+        )
+
+        tarjeta.add_widget(fila_estado)
+
+        # =====================================
+        # BOTÓN ADMINISTRAR
+        # =====================================
 
         boton = MDButton(
             MDButtonText(
-                text="Administrar establecimiento"
+                text="Administrar establecimiento",
+                theme_text_color="Custom",
+                text_color=BLANCO
             ),
             style="filled",
             theme_bg_color="Custom",
-            md_bg_color=AZUL
+            md_bg_color=AZUL,
+            theme_width="Custom",
+            theme_height="Custom",
+            size_hint=(1, None),
+            height=dp(42)
         )
 
         boton.bind(
             on_release=lambda *args, m=membresia:
-            self.seleccionar_establecimiento(m)
+                self.seleccionar_establecimiento(m)
         )
 
         tarjeta.add_widget(boton)
 
         self.lista.add_widget(tarjeta)
 
-    def seleccionar_establecimiento(self, membresia):
-    
+    # =====================================
+    # LISTADO VACÍO
+    # =====================================
+
+    def mostrar_lista_vacia(self):
+
+        contenedor = MDBoxLayout(
+            orientation="vertical",
+            size_hint_y=None,
+            height=dp(230),
+            padding=dp(15),
+            spacing=dp(12)
+        )
+
+        contenedor.add_widget(
+            MDIcon(
+                icon="store-outline",
+                theme_font_size="Custom",
+                font_size="56sp",
+                theme_icon_color="Custom",
+                icon_color=GRIS,
+                halign="center",
+                size_hint_y=None,
+                height=dp(70)
+            )
+        )
+
+        contenedor.add_widget(
+            MDLabel(
+                text="No tienes establecimientos activos",
+                halign="center",
+                bold=True,
+                theme_text_color="Custom",
+                text_color=AZUL
+            )
+        )
+
+        contenedor.add_widget(
+            MDLabel(
+                text=(
+                    "Crea un establecimiento para comenzar "
+                    "o recupera uno que hayas desactivado."
+                ),
+                halign="center",
+                theme_text_color="Custom",
+                text_color=GRIS
+            )
+        )
+
+        self.lista.add_widget(contenedor)
+
+    # =====================================
+    # SELECCIONAR ESTABLECIMIENTO
+    # =====================================
+
+    def seleccionar_establecimiento(
+        self,
+        membresia
+    ):
+
+        if self.procesando:
+            return
+
         app = MDApp.get_running_app()
-    
+
         app.establecimiento_actual = membresia
-    
+
         self.manager.current = "inicio"
+
+    # =====================================
+    # MENSAJES Y ERRORES
+    # =====================================
 
     def mostrar_mensaje(self, mensaje):
 
@@ -229,17 +700,87 @@ class MisEstablecimientosScreen(MDScreen):
             MDLabel(
                 text=mensaje,
                 halign="center",
-                adaptive_height=True
+                adaptive_height=True,
+                theme_text_color="Custom",
+                text_color=GRIS
             )
         )
 
-    def error_establecimientos(self, mensaje):
+    def mostrar_error(self, mensaje):
 
-        self.procesando = False
         self.lista.clear_widgets()
 
+        self.lbl_cantidad.text = "—"
+
         self.mostrar_mensaje(mensaje)
-        
+
+        reintentar = MDButton(
+            MDButtonText(
+                text="Reintentar",
+                theme_text_color="Custom",
+                text_color=AZUL
+            ),
+            style="outlined",
+            pos_hint={"center_x": 0.5}
+        )
+
+        reintentar.bind(
+            on_release=self.actualizar
+        )
+
+        self.lista.add_widget(reintentar)
+
+    def error_establecimientos(
+        self,
+        mensaje,
+        version
+    ):
+
+        if not self.carga_vigente(version):
+            return
+
+        self.procesando = False
+
+        self.actualizar_controles()
+
+        self.mostrar_error(mensaje)
+
+    # =====================================
+    # ESTADO DE CONTROLES
+    # =====================================
+
+    def actualizar_controles(self):
+
+        self.boton_actualizar.disabled = (
+            self.procesando
+        )
+
+        self.boton_crear.disabled = (
+            self.procesando
+        )
+
+        self.boton_inactivos.disabled = (
+            self.procesando
+        )
+
+    # =====================================
+    # NAVEGACIÓN
+    # =====================================
+
     def abrir_crear_establecimiento(self, *args):
 
-        self.manager.current = "crear_establecimiento"
+        if self.procesando:
+            return
+
+        self.manager.current = (
+            "crear_establecimiento"
+        )
+
+    def abrir_inactivos(self, *args):
+
+        if self.procesando:
+            return
+
+        self.manager.current = (
+            "establecimientos_inactivos"
+        )

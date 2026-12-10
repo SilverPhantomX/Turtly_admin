@@ -102,6 +102,11 @@ class GestionScreen(MDScreen):
                 "image-multiple",
                 "imagenes"
             )
+            self.crear_opcion(
+                "Publicación",
+                "earth",
+                "publicacion"
+            )
 
         # Recursos y servicios
         self.crear_seccion("Recursos y servicios")
