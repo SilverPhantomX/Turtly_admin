@@ -40,7 +40,7 @@ jobs:
             git zip unzip patch build-essential autoconf automake autopoint gettext \
             libtool libtool-bin libltdl-dev pkg-config zlib1g-dev libncurses-dev \
             libtinfo6 cmake ninja-build lld libffi-dev libssl-dev libcairo2-dev
-          python -m pip install 'pip==25.3' 'buildozer==1.6.0' 'Cython==3.1.6' setuptools
+          python -m pip install 'pip==25.3' 'buildozer==1.6.0' 'Cython==0.29.34' setuptools
 
       - name: Instalar SDK y NDK en un directorio aislado
         uses: android-actions/setup-android@v4
