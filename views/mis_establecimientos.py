@@ -1,5 +1,6 @@
 from views.componentes import logo
 from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
+from views.header import CampanaNotificaciones
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
@@ -87,6 +88,7 @@ class MisEstablecimientosScreen(MDScreen):
         )
 
         header.add_widget(titulos)
+        header.add_widget(CampanaNotificaciones())
 
         self.boton_actualizar = MDIconButton(
             icon="refresh",

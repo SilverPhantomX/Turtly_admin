@@ -606,3 +606,113 @@ Mantén el diseño visual actual de Turtly.
 Si encuentras inconsistencias entre este contexto y el código real, prioriza el código real y explícame las diferencias.
 
 No avances todavía a la gestión de personal ni implementes todas las acciones de reservas. Primero debemos estabilizar el listado de reservas y sus filtros.
+
+## Actualización del proyecto — Etapa 9
+
+### Estado actual
+
+- Etapas 1 a 6: desarrollo funcional de Turtly Admin completado.
+- Etapa 4.9: unificación visual con Turtly Usuario completada.
+- Etapa 7: auditoría y estabilización pendiente hasta finalizar Turtly Usuario.
+- Etapa 8: integración completa pendiente hasta finalizar Turtly Usuario.
+- Etapa 9: mejoras funcionales, actualmente en desarrollo.
+- Etapa 10: despliegue remoto realizado.
+- Etapa 11: compilación Android pendiente.
+- Etapa 12: documentación y entrega pendiente.
+
+No avanzar a las etapas 7, 8, 11 y 12 hasta recibir autorización.
+
+### Alcance definitivo de las mejoras funcionales
+
+Solamente se incorporarán tres funcionalidades adicionales:
+
+- Calendario administrativo.
+- Reservas manuales desde Admin.
+- Sistema de notificaciones.
+
+No incorporar funcionalidades adicionales fuera de este alcance sin autorización.
+
+### Calendario administrativo
+
+- Utilizar `admin_pc.py`, ubicado en el proyecto Turtly Usuario, como referencia visual y funcional.
+- Adaptar el diseño de escritorio a dispositivos móviles.
+- Evaluar orientación vertical y horizontal.
+- Priorizar la visualización de recursos, horarios, reservas y bloqueos.
+- Permitir acceder al detalle de una reserva desde el calendario.
+- Integrar posteriormente la creación de reservas manuales desde franjas horarias.
+- Mantener compatibilidad con Windows y Android.
+- No modificar `admin_pc.py` original.
+
+### Reservas manuales
+
+- Permitir crear reservas desde la pantalla de reservas y desde el calendario.
+- Contemplar clientes registrados y clientes externos sin cuenta.
+- No utilizar cuentas ficticias para representar clientes externos.
+- Reutilizar las validaciones de disponibilidad del backend.
+- Registrar el origen de la reserva y el miembro responsable de su creación.
+- Mantener compatibilidad con las reservas existentes.
+- Justificar cualquier modificación del modelo de datos antes de implementarla.
+
+### Notificaciones
+
+- Priorizar notificaciones persistentes almacenadas en el backend.
+- Generar notificaciones desde los eventos del backend.
+- Incorporar una campana con contador de notificaciones sin leer.
+- Implementar un centro de notificaciones.
+- Permitir actualización automática mientras la aplicación esté abierta.
+- Respetar los permisos, roles y membresías.
+- Preparar la futura integración con Turtly Usuario.
+- Evaluar Firebase Cloud Messaging para las notificaciones push durante la etapa de compilación Android.
+
+### Infraestructura remota
+
+El backend ya está desplegado en un servidor remoto:
+
+http://18.189.23.231/
+
+Reglas:
+
+- Realizar primero las modificaciones y pruebas en el entorno local.
+- Mantener la configuración de la URL de la API centralizada.
+- No hardcodear direcciones IP en las pantallas.
+- No ejecutar migraciones en la base de datos remota sin autorización.
+- No desplegar cambios sin autorización.
+- No utilizar la base de datos remota para pruebas destructivas.
+- Mantener las credenciales fuera del repositorio.
+- Considerar HTTPS como requisito antes de utilizar el sistema en producción.
+
+### Orden de implementación
+
+- 9.1: análisis y planificación.
+- 9.2: calendario administrativo.
+- 9.3: reservas manuales.
+- 9.4: notificaciones.
+- 9.5: pruebas y cierre de la etapa.
+
+Avanzar por subetapas y esperar autorización antes de comenzar la siguiente.
+
+### Restricciones sobre Turtly Usuario
+
+Mis compañeros continúan desarrollando Turtly Usuario.
+
+Este proyecto puede consultarse como referencia técnica, visual y funcional, pero no debe modificarse sin autorización.
+
+Cualquier cambio del backend debe mantener, en la medida de lo posible, la compatibilidad con la aplicación de usuarios.
+
+Si un cambio implica romper el contrato actual de la API, informar antes de implementarlo.
+
+### Seguimiento del desarrollo
+
+Después de cada subetapa:
+
+- Informar los archivos creados y modificados.
+- Explicar las decisiones técnicas importantes.
+- Registrar las pruebas ejecutadas y sus resultados reales.
+- Indicar problemas y pruebas pendientes.
+- Actualizar ROADMAP.md.
+- Actualizar ARCHITECTURE.md si cambia la arquitectura.
+- Actualizar CHANGELOG.md si se incorporan funcionalidades.
+- No realizar commits, pushes, merges ni despliegues sin autorización.
+
+El código actual de los proyectos tiene prioridad sobre descripciones antiguas de este documento. Si existen inconsistencias, identificarlas y comunicarlas antes de realizar cambios importantes.
+

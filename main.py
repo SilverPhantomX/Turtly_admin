@@ -9,13 +9,17 @@ from kivymd.uix.label import MDLabel
 from kivymd.uix.screen import MDScreen
 from kivy.uix.screenmanager import NoTransition
 from kivy.clock import Clock
+from kivy.properties import NumericProperty
 from views.crear_establecimiento import CrearEstablecimientoScreen
 from views.inicio import InicioScreen
 from views.detalle_reserva import DetalleReservaScreen
 from views.reservas import ReservasScreen
+from views.calendario import CalendarioScreen
 from views.verificar_codigo import VerificarCodigoScreen
 from views.gestion import GestionScreen
 from views.personal import PersonalScreen
+from views.notificaciones import NotificacionesScreen
+from views.avisos_app import AvisosApp
 from services.sesion import Sesion
 from services.tareas import ejecutar_tarea
 from views.perfil import PerfilScreen
@@ -46,6 +50,7 @@ if platform in ("win", "linux", "macosx"):
 
 
 class TurtlyAdminApp(MDApp):
+    notificaciones_sin_leer = NumericProperty(0)
 
     def build(self):
 
@@ -61,11 +66,13 @@ class TurtlyAdminApp(MDApp):
 
         # Establecimiento seleccionado
         self.establecimiento_actual = None
+        self.avisos = AvisosApp(self)
 
         # Administrador de pantallas
         sm = MDScreenManager( transition=NoTransition())
         sm.add_widget(InicioScreen(name="inicio"))
         sm.add_widget(ReservasScreen(name="reservas"))
+        sm.add_widget(CalendarioScreen(name="calendario"))
         sm.add_widget(DetalleReservaScreen(name="detalle_reserva"))
         sm.add_widget(VerificarCodigoScreen(name="verificar_codigo"))
 
@@ -74,6 +81,7 @@ class TurtlyAdminApp(MDApp):
         
         sm.add_widget(GestionScreen(name="gestion"))
         sm.add_widget(PersonalScreen(name="personal"))
+        sm.add_widget(NotificacionesScreen(name="notificaciones"))
 
         columna = MDBoxLayout(orientation="vertical", adaptive_height=True,
                               pos_hint={"center_y": 0.5})
@@ -111,14 +119,35 @@ class TurtlyAdminApp(MDApp):
         sm.add_widget(EstablecimientosInactivosScreen(name="establecimientos_inactivos"))
 
         sm.current = "carga"
+        sm.bind(current=self.avisos.cambiar_pantalla)
 
         return sm
 
     def on_start(self):
 
+        self.avisos.reanudar()
         Clock.schedule_once(
             self.restaurar_sesion, 0.5
         )
+
+    def on_pause(self):
+        self.avisos.pausar()
+        return True
+
+    def on_resume(self):
+        self.avisos.reanudar()
+
+    def on_stop(self):
+        self.avisos.pausar()
+
+    def abrir_notificaciones(self):
+        if self.sesion.esta_activa() and self.root.current != "notificaciones":
+            pantalla = self.root.get_screen("notificaciones")
+            pantalla.origen = self.root.current
+            self.root.current = pantalla.name
+
+    def sondear_notificaciones(self):
+        self.avisos.sondear()
 
     def restaurar_sesion(self, dt):
 

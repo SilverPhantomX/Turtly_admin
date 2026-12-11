@@ -78,6 +78,11 @@ class ReservasScreen(MDScreen):
         )
         self.boton_verificar_codigo.disabled = True
         contenido.add_widget(self.boton_verificar_codigo)
+        self.boton_calendario = boton_contorno(
+            "Calendario", AZUL, self.abrir_calendario, icono="calendar-month",
+        )
+        self.boton_calendario.disabled = True
+        contenido.add_widget(self.boton_calendario)
 
         self.espacio_filtros = MDBoxLayout(orientation="vertical", adaptive_height=True)
         self.panel_filtros = self.crear_filtros()
@@ -147,13 +152,14 @@ class ReservasScreen(MDScreen):
 
     def on_pre_enter(self, *args):
         membresia = MDApp.get_running_app().establecimiento_actual
-        self.boton_verificar_codigo.disabled = True
+        self.boton_verificar_codigo.disabled = self.boton_calendario.disabled = True
         if membresia is None:
             return
         establecimiento = membresia["establecimiento"]
         self.header.cambiar_titulo(establecimiento["nombre"])
         id_establecimiento = establecimiento["id_establecimiento"]
-        self.boton_verificar_codigo.disabled = not puede_administrar_reservas(membresia, id_establecimiento)
+        sin_permiso = not puede_administrar_reservas(membresia, id_establecimiento)
+        self.boton_verificar_codigo.disabled = self.boton_calendario.disabled = sin_permiso
         if id_establecimiento != self.id_establecimiento:
             self.id_establecimiento = id_establecimiento
             self.catalogos.clear()
@@ -171,6 +177,10 @@ class ReservasScreen(MDScreen):
     def abrir_verificacion(self, *args):
         if self.manager.current == self.name and not self.boton_verificar_codigo.disabled:
             self.manager.current = "verificar_codigo"
+
+    def abrir_calendario(self, *args):
+        if self.manager.current == self.name and not self.boton_calendario.disabled:
+            self.manager.current = "calendario"
 
     def on_pre_leave(self, *args):
         self.version_carga += 1
@@ -386,10 +396,11 @@ class ReservasScreen(MDScreen):
             self.cargando = False
             self.error = error
             if acceso_denegado:
-                self.boton_verificar_codigo.disabled = True
+                self.boton_verificar_codigo.disabled = self.boton_calendario.disabled = True
             if datos is not None:
                 membresia = MDApp.get_running_app().establecimiento_actual
-                self.boton_verificar_codigo.disabled = not puede_administrar_reservas(membresia, id_establecimiento)
+                sin_permiso = not puede_administrar_reservas(membresia, id_establecimiento)
+                self.boton_verificar_codigo.disabled = self.boton_calendario.disabled = sin_permiso
                 self.hay_siguiente = len(datos) > TAMANO_PAGINA
                 self.reservas = datos[:TAMANO_PAGINA]
             self.actualizar_controles()
