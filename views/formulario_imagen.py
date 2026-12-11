@@ -3,6 +3,7 @@ from urllib.parse import urlsplit
 
 from kivy.metrics import dp
 from kivy.uix.image import AsyncImage
+from views.componentes import registrar_error_imagen
 
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
@@ -622,6 +623,7 @@ class FormularioImagenScreen(MDScreen):
         )
 
         self.contenedor_imagen.add_widget(foto)
+        foto.bind(on_error=registrar_error_imagen)
 
         self.lbl_vista_previa.text = (
             "Vista previa solicitada."

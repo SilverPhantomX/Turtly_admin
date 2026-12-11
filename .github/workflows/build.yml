@@ -1,0 +1,138 @@
+name: Compilar Turtly Admin para Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [android-test]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      ANDROID_HOME: /home/runner/turtly-android-sdk
+      ANDROID_SDK_ROOT: /home/runner/turtly-android-sdk
+      NDK_VERSION: 28.2.13676358
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Instalar herramientas de compilación
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y +            git zip unzip patch build-essential autoconf automake autopoint gettext +            libtool libtool-bin libltdl-dev pkg-config zlib1g-dev libncurses-dev +            libtinfo6 cmake ninja-build lld libffi-dev libssl-dev libcairo2-dev
+          python -m pip install 'pip==25.3' 'buildozer==1.6.0' 'Cython==3.1.6' setuptools
+
+      - name: Instalar SDK y NDK en un directorio aislado
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: '13114758'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 ndk;28.2.13676358'
+          log-accepted-android-sdk-licenses: false
+
+      - name: Verificar el SDK
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME"
+          herramientas="$(dirname "$(dirname "$(command -v sdkmanager)")")"
+          test -x "$herramientas/bin/sdkmanager"
+          test -x "$herramientas/bin/avdmanager"
+          if [ ! -e "$sdk/cmdline-tools/latest" ]; then
+            ln -s "$herramientas" "$sdk/cmdline-tools/latest"
+          fi
+          mkdir -p "$sdk/tools/bin"
+          for herramienta in sdkmanager avdmanager; do
+            printf '#!/usr/bin/env bash\nexec "%s" "$@"\n' \
+              "$sdk/cmdline-tools/latest/bin/$herramienta" > "$sdk/tools/bin/$herramienta"
+            chmod +x "$sdk/tools/bin/$herramienta"
+          done
+          "$sdk/tools/bin/sdkmanager" --version
+          "$sdk/tools/bin/avdmanager" list target
+          prueba="$(mktemp -d)"
+          mkdir -p "$prueba/org/uct/turtlyadmin" "$prueba/out"
+          printf 'package org.uct.turtlyadmin;\ninterface Probe { void ping(); }\n' \
+            > "$prueba/org/uct/turtlyadmin/Probe.aidl"
+          "$sdk/build-tools/35.0.0/aidl" -I"$prueba" -o"$prueba/out" \
+            "$prueba/org/uct/turtlyadmin/Probe.aidl"
+          test -s "$prueba/out/org/uct/turtlyadmin/Probe.java"
+          test -f "$sdk/platforms/android-35/android.jar"
+          test "$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d -printf '%f\n')" = 35.0.0
+          grep -F "$NDK_VERSION" "$sdk/ndk/$NDK_VERSION/source.properties"
+          test -x "$sdk/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+
+      - name: Compilar APK debug
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          export APP_ANDROID_SDK_PATH="$ANDROID_HOME"
+          export APP_ANDROID_NDK_PATH="$ANDROID_HOME/ndk/$NDK_VERSION"
+          export PIP_CONSTRAINT="$PWD/android_build/pip-constraints.txt"
+          python android_build/prepare.py 2>&1 | tee artifacts/preparacion.log
+          buildozer -v android debug 2>&1 | tee artifacts/build.log
+
+      - name: Firmar con la clave de pruebas del equipo cuando esté configurada
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_TEST_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_TEST_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_TEST_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_TEST_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(bin/*.apk)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "Se esperaba exactamente un APK debug en bin/" >&2
+            exit 1
+          fi
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            : "${KEYSTORE_PASSWORD:?Falta el secreto de contraseña del almacén}"
+            : "${KEY_ALIAS:?Falta el alias de firma}"
+            : "${KEY_PASSWORD:?Falta el secreto de contraseña de la clave}"
+            umask 077
+            key="$(mktemp)"
+            trap 'rm -f -- "$key"' EXIT
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$key"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+              --ks "$key" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+              --v4-signing-enabled false --out "${apks[0]}.firmado" "${apks[0]}"
+            mv -- "${apks[0]}.firmado" "${apks[0]}"
+          fi
+
+      - name: Verificar manifiesto, runtime y firma
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs bin/*.apk | tee artifacts/firma.log
+          python android_build/verify_apk.py bin/*.apk "$tools/aapt" 2>&1 | tee artifacts/apk.log
+
+      - name: Subir APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Turtly-Admin-apk
+          path: bin/*.apk
+          if-no-files-found: error
+
+      - name: Conservar logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Turtly-Admin-android-logs
+          path: artifacts/*.log
+          if-no-files-found: ignore

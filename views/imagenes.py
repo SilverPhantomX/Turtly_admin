@@ -1,6 +1,7 @@
 from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from kivy.metrics import dp
 from kivy.uix.image import AsyncImage
+from views.componentes import registrar_error_imagen
 
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
@@ -561,6 +562,7 @@ class ImagenesScreen(MDScreen):
         )
 
         contenedor_imagen.add_widget(foto)
+        foto.bind(on_error=registrar_error_imagen)
 
         tarjeta.add_widget(
             contenedor_imagen

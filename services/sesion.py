@@ -3,6 +3,7 @@ import requests
 from services.api_client import APIClient
 from threading import RLock
 from services.almacenamiento_seguro import (
+    ErrorAlmacenamiento,
     guardar_token,
     recuperar_token,
     eliminar_token
@@ -59,6 +60,10 @@ class Sesion:
             guardar_token(self.refresh_token)
 
             return []
+
+        except ErrorAlmacenamiento:
+            self._descartar_sesion(revocar=True)
+            return ["No se pudo guardar la sesión de forma segura."]
 
         except requests.exceptions.Timeout:
             return ["El servidor tardó demasiado en responder."]
@@ -118,12 +123,23 @@ class Sesion:
         except requests.exceptions.RequestException:
             return ["No se pudo conectar con el servidor."]
 
-        self.usuario = None
-        self.access_token = None
-        self.refresh_token = None
-        eliminar_token()
+        self._descartar_sesion()
 
         return []
+
+    def _descartar_sesion(self, revocar=False):
+        try:
+            if revocar and self.access_token:
+                self.api.post("/auth/logout", headers={"Authorization": f"Bearer {self.access_token}"})
+        except requests.exceptions.RequestException:
+            pass
+        finally:
+            self.usuario = self.access_token = self.refresh_token = None
+            try:
+                eliminar_token()
+            except ErrorAlmacenamiento:
+                # El almacenamiento ya ha registrado el fallo sin mostrar credenciales.
+                pass
     
     def renovar(self):
 
@@ -139,10 +155,7 @@ class Sesion:
             )
 
             if respuesta.status_code == 401:
-                self.usuario = None
-                self.access_token = None
-                self.refresh_token = None
-                eliminar_token()
+                self._descartar_sesion()
 
                 return ["La sesión ha expirado."]
 
@@ -159,6 +172,10 @@ class Sesion:
             guardar_token(self.refresh_token)
 
             return []
+
+        except ErrorAlmacenamiento:
+            self._descartar_sesion(revocar=True)
+            return ["No se pudo guardar la sesión de forma segura."]
 
         except requests.exceptions.Timeout:
             return ["El servidor tardó demasiado en responder."]
@@ -218,7 +235,10 @@ class Sesion:
 
         with self._lock:
 
-            token = recuperar_token()
+            try:
+                token = recuperar_token()
+            except ErrorAlmacenamiento:
+                return ["No se pudo recuperar la sesión guardada."]
 
             if not token:
                 return ["No existe una sesión guardada."]

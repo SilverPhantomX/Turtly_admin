@@ -3,6 +3,7 @@ Widgets reutilizables de la interfaz (solo presentación, sin lógica de negocio
 Así cada pantalla arma su vista con las mismas piezas y el estilo queda en un solo lugar.
 """
 from kivy.metrics import dp
+from kivy.logger import Logger
 from kivy.uix.image import Image
 from kivymd.uix.textfield import MDTextField, MDTextFieldHintText, MDTextFieldLeadingIcon
 from kivy.utils import platform
@@ -29,6 +30,10 @@ def icono_grande(icono, tamano=70):
     return MDButtonIcon(icon=icono, pos_hint={"center_x": 0.5},
                         theme_icon_color="Custom", icon_color=GRIS_ICONO,
                         theme_font_size="Custom", font_size=dp(tamano))
+
+
+def registrar_error_imagen(*_):
+    Logger.warning("Imágenes: no se pudo cargar un recurso remoto")
 
 
 def tarjeta(*widgets, color=AZUL_SUAVE):

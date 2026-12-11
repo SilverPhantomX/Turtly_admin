@@ -1,5 +1,9 @@
 from kivymd.app import MDApp
+from views.compatibilidad_android import configurar_graficos
 from kivymd.uix.boxlayout import MDBoxLayout
+from kivymd.uix.dialog import MDDialog
+from kivymd.uix.menu import MDDropdownMenu
+from kivymd.uix.pickers import MDModalDatePicker, MDModalInputDatePicker
 from views.componentes import logo
 from views.estilos import AZUL, FONDO, LOGO
 from kivy.utils import platform
@@ -54,12 +58,15 @@ class TurtlyAdminApp(MDApp):
 
     def build(self):
 
+        configurar_graficos()
         self.title = "Turtly Admin"
 
         self.icon = LOGO
         self.theme_cls.theme_style = "Light"
         self.theme_cls.primary_palette = "Lightseagreen"
         Window.clearcolor = FONDO
+        if platform == "android":
+            Window.softinput_mode = "below_target"
 
         # Servicio de sesión
         self.sesion = Sesion()
@@ -125,6 +132,8 @@ class TurtlyAdminApp(MDApp):
 
     def on_start(self):
 
+        if platform == "android":
+            Window.bind(on_keyboard=self.volver_android)
         self.avisos.reanudar()
         Clock.schedule_once(
             self.restaurar_sesion, 0.5
@@ -139,6 +148,32 @@ class TurtlyAdminApp(MDApp):
 
     def on_stop(self):
         self.avisos.pausar()
+        if platform == "android":
+            Window.unbind(on_keyboard=self.volver_android)
+
+    def volver_android(self, _ventana, tecla, *_):
+        if tecla != 27:
+            return False
+        if Window.keyboard_height > 0:
+            Window.release_all_keyboards()
+            return True
+        for superior in Window.children:
+            if isinstance(superior, (MDModalDatePicker, MDModalInputDatePicker)):
+                superior.dispatch("on_cancel")
+                return True
+            if isinstance(superior, (MDDialog, MDDropdownMenu)):
+                superior.dismiss()
+                return True
+        pantalla = self.root.current_screen
+        volver = getattr(pantalla, "volver", None) or getattr(pantalla, "volver_atras", None)
+        if volver is not None:
+            volver()
+            return True
+        destinos = {"registro": "login", "reservas": "inicio", "gestion": "inicio", "perfil": "inicio"}
+        if pantalla.name in destinos:
+            self.root.current = destinos[pantalla.name]
+            return True
+        return False
 
     def abrir_notificaciones(self):
         if self.sesion.esta_activa() and self.root.current != "notificaciones":

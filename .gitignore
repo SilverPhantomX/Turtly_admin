@@ -49,3 +49,8 @@ htmlcov/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Documentacion local de desarrollo
+/AGENTS.md
+/CHANGELOG.md
+/ROADMAP.md

@@ -1,6 +1,33 @@
-import requests
+from functools import lru_cache
+from urllib.parse import urlsplit
 
-from config.api_config import API_URL, API_TIMEOUT
+import requests
+from kivy.logger import Logger
+from kivy.utils import platform
+
+from config.api_config import API_URL, API_TIMEOUT, ANDROID_HTTP_DEBUG_HOST
+
+
+@lru_cache(maxsize=1)
+def _depuracion_android():
+    from jnius import autoclass
+
+    actividad = autoclass("org.kivy.android.PythonActivity").mActivity
+    info = autoclass("android.content.pm.ApplicationInfo")
+    return bool(actividad.getApplicationInfo().flags & info.FLAG_DEBUGGABLE)
+
+
+class TransporteAndroid(requests.Session):
+    def send(self, request, **kwargs):
+        destino = urlsplit(request.url)
+        if destino.scheme != "https" and not (
+            destino.scheme == "http"
+            and destino.hostname == ANDROID_HTTP_DEBUG_HOST
+            and destino.port in (None, 80)
+            and _depuracion_android()
+        ):
+            raise requests.exceptions.InvalidURL("Android requiere HTTPS para este servidor.")
+        return super().send(request, **kwargs)
 
 
 class APIClient:
@@ -10,24 +37,21 @@ class APIClient:
         self.timeout = API_TIMEOUT
 
     def get(self, endpoint, **kwargs):
-        return requests.get(
-            f"{self.base_url}{endpoint}",
-            timeout=self.timeout,
-            **kwargs
-        )
+        return self._enviar("GET", endpoint, **kwargs)
 
     def post(self, endpoint, datos=None, **kwargs):
-        return requests.post(
-            f"{self.base_url}{endpoint}",
-            json=datos,
-            timeout=self.timeout,
-            **kwargs
-        )
-    def patch(self, endpoint, datos=None, **kwargs):
+        return self._enviar("POST", endpoint, json=datos, **kwargs)
 
-        return requests.patch(
-            f"{self.base_url}{endpoint}",
-            json=datos,
-            timeout=self.timeout,
-            **kwargs
-        )
+    def patch(self, endpoint, datos=None, **kwargs):
+        return self._enviar("PATCH", endpoint, json=datos, **kwargs)
+
+    def _enviar(self, metodo, endpoint, **kwargs):
+        url = f"{self.base_url}{endpoint}"
+        try:
+            if platform == "android":
+                with TransporteAndroid() as sesion:
+                    return sesion.request(metodo, url, timeout=self.timeout, **kwargs)
+            return requests.request(metodo, url, timeout=self.timeout, **kwargs)
+        except requests.exceptions.RequestException as error:
+            Logger.warning(f"API: {metodo} falló ({type(error).__name__})")
+            raise

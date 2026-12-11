@@ -1,0 +1,2 @@
+android:networkSecurityConfig="@xml/turtly_network"
+android:enableOnBackInvokedCallback="false"
