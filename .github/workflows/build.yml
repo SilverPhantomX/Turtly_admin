@@ -36,7 +36,10 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y +            git zip unzip patch build-essential autoconf automake autopoint gettext +            libtool libtool-bin libltdl-dev pkg-config zlib1g-dev libncurses-dev +            libtinfo6 cmake ninja-build lld libffi-dev libssl-dev libcairo2-dev
+          sudo apt-get install -y \
+            git zip unzip patch build-essential autoconf automake autopoint gettext \
+            libtool libtool-bin libltdl-dev pkg-config zlib1g-dev libncurses-dev \
+            libtinfo6 cmake ninja-build lld libffi-dev libssl-dev libcairo2-dev
           python -m pip install 'pip==25.3' 'buildozer==1.6.0' 'Cython==3.1.6' setuptools
 
       - name: Instalar SDK y NDK en un directorio aislado
