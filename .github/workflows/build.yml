@@ -87,6 +87,28 @@ jobs:
           export APP_ANDROID_NDK_PATH="$ANDROID_HOME/ndk/$NDK_VERSION"
           export PIP_CONSTRAINT="$PWD/android_build/pip-constraints.txt"
           python android_build/prepare.py 2>&1 | tee artifacts/preparacion.log
+          # Buildozer debe usar el SDK y NDK ya instalados, no los directorios por defecto.
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aidl"
+          test -x "$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          python - <<'PYTHON'
+          import configparser
+          import os
+          from pathlib import Path
+
+          spec = Path("buildozer.spec")
+          config = configparser.RawConfigParser(allow_no_value=True)
+          with spec.open(encoding="utf-8") as f:
+              config.read_file(f)
+          paths = {
+              "android.sdk_path": os.environ["APP_ANDROID_SDK_PATH"],
+              "android.ndk_path": os.environ["APP_ANDROID_NDK_PATH"],
+          }
+          for key, value in paths.items():
+              config.set("app", key, value)
+              print(f"{key} = {value}")
+          with spec.open("w", encoding="utf-8") as f:
+              config.write(f)
+          PYTHON
           buildozer -v android debug 2>&1 | tee artifacts/build.log
 
       - name: Firmar con la clave de pruebas del equipo cuando esté configurada
