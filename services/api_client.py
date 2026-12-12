@@ -2,10 +2,10 @@ from functools import lru_cache
 from urllib.parse import urlsplit
 
 import requests
-from kivy.logger import Logger
 from kivy.utils import platform
 
 from config.api_config import API_URL, API_TIMEOUT, ANDROID_HTTP_DEBUG_HOST
+from services.logging_seguro import registrar_error_red, registrar_estado_http
 
 
 @lru_cache(maxsize=1)
@@ -50,8 +50,11 @@ class APIClient:
         try:
             if platform == "android":
                 with TransporteAndroid() as sesion:
-                    return sesion.request(metodo, url, timeout=self.timeout, **kwargs)
-            return requests.request(metodo, url, timeout=self.timeout, **kwargs)
+                    respuesta = sesion.request(metodo, url, timeout=self.timeout, **kwargs)
+            else:
+                respuesta = requests.request(metodo, url, timeout=self.timeout, **kwargs)
         except requests.exceptions.RequestException as error:
-            Logger.warning(f"API: {metodo} falló ({type(error).__name__})")
+            registrar_error_red(metodo, endpoint, error)
             raise
+        registrar_estado_http(metodo, endpoint, respuesta.status_code)
+        return respuesta

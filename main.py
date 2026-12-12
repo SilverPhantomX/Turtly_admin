@@ -1,3 +1,8 @@
+import os
+from pathlib import Path
+
+os.environ["KIVY_NO_FILELOG"] = "1"
+
 from kivymd.app import MDApp
 from views.compatibilidad_android import configurar_graficos
 from kivymd.uix.boxlayout import MDBoxLayout
@@ -17,6 +22,7 @@ from kivy.properties import NumericProperty
 from views.crear_establecimiento import CrearEstablecimientoScreen
 from views.inicio import InicioScreen
 from views.detalle_reserva import DetalleReservaScreen
+from views.diagnostico import DiagnosticoScreen
 from views.reservas import ReservasScreen
 from views.calendario import CalendarioScreen
 from views.verificar_codigo import VerificarCodigoScreen
@@ -24,6 +30,11 @@ from views.gestion import GestionScreen
 from views.personal import PersonalScreen
 from views.notificaciones import NotificacionesScreen
 from views.avisos_app import AvisosApp
+from services.analytics_service import AnaliticaLocal
+from services.diagnostico_service import Diagnostico
+from services.logging_seguro import cerrar_logging, configurar_logging
+from services.persistencia_local import PreferenciasLocales
+from services.remote_config import ConfiguracionRemota
 from services.sesion import Sesion
 from services.tareas import ejecutar_tarea
 from views.perfil import PerfilScreen
@@ -58,6 +69,7 @@ class TurtlyAdminApp(MDApp):
 
     def build(self):
 
+        configurar_logging(self.user_data_dir)
         configurar_graficos()
         self.title = "Turtly Admin"
 
@@ -70,6 +82,14 @@ class TurtlyAdminApp(MDApp):
 
         # Servicio de sesión
         self.sesion = Sesion()
+        self.analitica = AnaliticaLocal(self.user_data_dir, "admin")
+        self.diagnostico = Diagnostico(self.user_data_dir, self.analitica)
+        self.configuracion_remota = ConfiguracionRemota(
+            self.user_data_dir, Path(__file__).with_name("data") / "remote_config.json", "admin",
+        )
+        self.preferencias = PreferenciasLocales(
+            self.user_data_dir, {"solo_proximas": (False, True)},
+        )
 
         # Establecimiento seleccionado
         self.establecimiento_actual = None
@@ -108,6 +128,7 @@ class TurtlyAdminApp(MDApp):
         sm.add_widget(CrearEstablecimientoScreen(name="crear_establecimiento"))
         
         sm.add_widget(PerfilScreen(name="perfil"))
+        sm.add_widget(DiagnosticoScreen(name="diagnostico"))
         sm.add_widget(RecursosScreen(name="recursos"))
         sm.add_widget(FormularioRecursoScreen(name="formulario_recurso"))
         sm.add_widget(ServiciosScreen(name="servicios"))
@@ -132,6 +153,9 @@ class TurtlyAdminApp(MDApp):
 
     def on_start(self):
 
+        self.analitica.iniciar_sesion()
+        inicio = self.root.get_screen("inicio")
+        self.sondeo_configuracion = Clock.schedule_interval(inicio.actualizar_configuracion, 0.5)
         if platform == "android":
             Window.bind(on_keyboard=self.volver_android)
         self.avisos.reanudar()
@@ -148,6 +172,9 @@ class TurtlyAdminApp(MDApp):
 
     def on_stop(self):
         self.avisos.pausar()
+        self.sondeo_configuracion.cancel()
+        self.analitica.cerrar()
+        cerrar_logging()
         if platform == "android":
             Window.unbind(on_keyboard=self.volver_android)
 

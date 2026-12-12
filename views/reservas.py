@@ -151,7 +151,8 @@ class ReservasScreen(MDScreen):
         return tarjeta(*filas, fechas, formato_fecha, proximas, self.aviso_filtros, acciones, color=BLANCO)
 
     def on_pre_enter(self, *args):
-        membresia = MDApp.get_running_app().establecimiento_actual
+        app = MDApp.get_running_app()
+        membresia = app.establecimiento_actual
         self.boton_verificar_codigo.disabled = self.boton_calendario.disabled = True
         if membresia is None:
             return
@@ -165,7 +166,9 @@ class ReservasScreen(MDScreen):
             self.catalogos.clear()
             self.resumen.text = ""
             self.filtros.clear()
-            self.boton_filtros.children[0].text = "Filtros"
+            if app.preferencias.obtener("solo_proximas"):
+                self.filtros["solo_proximas"] = True
+            self.actualizar_etiqueta_filtros()
             self.aviso_filtros.text = ""
             self.restaurar_filtros()
             self.buscador.text = ""
@@ -340,10 +343,16 @@ class ReservasScreen(MDScreen):
         self.confirmar_filtros()
 
     def confirmar_filtros(self):
+        MDApp.get_running_app().preferencias.guardar(
+            "solo_proximas", self.filtros.get("solo_proximas", False),
+        )
         self.espacio_filtros.clear_widgets()
-        self.boton_filtros.children[0].text = f"Filtros ({len(self.filtros)})" if self.filtros else "Filtros"
+        self.actualizar_etiqueta_filtros()
         self.buscador.text = ""
         self.cargar_pagina(0)
+
+    def actualizar_etiqueta_filtros(self):
+        self.boton_filtros.children[0].text = f"Filtros ({len(self.filtros)})" if self.filtros else "Filtros"
 
     def cambiar_pagina(self, direccion):
         if self.cargando:

@@ -720,8 +720,6 @@ class EstablecimientosInactivosScreen(MDScreen):
             except ValueError:
                 pass
 
-            print("HTTP:", respuesta.status_code)
-            print("Respuesta:", respuesta.text)
 
         self.cargar_establecimientos()
 

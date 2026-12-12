@@ -1016,8 +1016,6 @@ class PublicacionScreen(MDScreen):
             except ValueError:
                 pass
 
-            print("HTTP:", respuesta.status_code)
-            print("Respuesta:", respuesta.text)
 
         # Actualizar los requisitos por si cambiaron.
         self.cargar_requisitos()

@@ -84,6 +84,12 @@ class CalendarioScreen(MDScreen):
         self.bind(width=Clock.create_trigger(self.adaptar_ancho))
 
     def on_pre_enter(self, *args):
+        app = MDApp.get_running_app()
+        membresia = app.establecimiento_actual
+        if membresia is not None:
+            id_establecimiento = membresia["establecimiento"]["id_establecimiento"]
+            if puede_administrar_reservas(membresia, id_establecimiento):
+                app.analitica.registrar("calendario_abierto")
         self.cambiar_orientacion(True)
         self.ancho_ampliado = self.width >= dp(560)
         self.cargar(posicion=self.posicion_guardada)

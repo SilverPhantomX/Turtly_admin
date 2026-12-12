@@ -3,7 +3,7 @@ name: Compilar Turtly Admin para Android
 on:
   workflow_dispatch:
   push:
-    branches: [android-test]
+    branches: [ci/ei5-android]
 
 permissions:
   contents: read
