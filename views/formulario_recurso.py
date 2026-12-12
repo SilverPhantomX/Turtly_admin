@@ -360,8 +360,6 @@ class FormularioRecursoScreen(MDScreen):
             429: "Demasiadas solicitudes. Intenta más tarde."
         }
 
-        print("Estado HTTP:", respuesta.status_code)
-        print("Respuesta del backend:", respuesta.text)
 
         mostrar_dialogo(
             "Error",

@@ -9,7 +9,7 @@ source.dir = .
 source.include_exts = py,png,jpg,jpeg,webp,svg,kv,atlas,json,ttf,otf,txt
 source.exclude_dirs = .git,.github,.venv,venv,env,__pycache__,.buildozer,bin,build,dist,tests,android_build,artifacts,.vscode
 source.exclude_exts = md,pem,key,keystore,jks,p12,pfx,env,log,apk,zip,tmp
-source.exclude_patterns = requirements*.txt,*.local.*,*.backup.*
+source.exclude_patterns = requirements*.txt,*.local.*,*.backup.*,data/analytics_events.json
 icon.filename = assets/logo.png
 presplash.filename = assets/logo.png
 

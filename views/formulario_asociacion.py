@@ -607,8 +607,6 @@ class FormularioAsociacionScreen(MDScreen):
 
         if respuesta is not None:
 
-            print("HTTP:", respuesta.status_code)
-            print("Respuesta:", respuesta.text)
 
             try:
 

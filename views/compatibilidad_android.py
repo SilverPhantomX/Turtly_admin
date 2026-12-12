@@ -1,18 +1,5 @@
 from functools import lru_cache
-from logging import Filter
-
-from kivy.logger import Logger
 from kivy.utils import platform
-
-
-class _PrivacidadImagenes(Filter):
-    def filter(self, record):
-        if record.getMessage().startswith("Loader: Failed to load image <"):
-            tipo = record.exc_info[0].__name__ if record.exc_info else "Error"
-            record.msg = "Loader: falló la carga de una imagen remota (%s)"
-            record.args = (tipo,)
-            record.exc_info = record.exc_text = None
-        return True
 
 
 @lru_cache(maxsize=1)
@@ -24,8 +11,6 @@ def configurar_graficos():
     from kivymd.uix.behaviors.ripple_behavior import (
         CircularRippleBehavior, M3CommonRipple, RectangularRippleBehavior,
     )
-    Logger.addFilter(_PrivacidadImagenes())
-
     def sin_ripple(self, *_):
         return None
 

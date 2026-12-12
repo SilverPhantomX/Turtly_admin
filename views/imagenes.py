@@ -1024,8 +1024,6 @@ class ImagenesScreen(MDScreen):
             except ValueError:
                 pass
 
-            print("HTTP:", respuesta.status_code)
-            print("Respuesta:", respuesta.text)
 
         mostrar_dialogo("Error", mensaje)
 

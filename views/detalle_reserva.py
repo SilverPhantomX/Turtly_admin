@@ -37,6 +37,13 @@ ACCIONES_RESERVA = {
     "No asistió": "Marcar inasistencia",
 }
 ACCIONES_AL_TERMINAR = ("Finalizada", "No asistió")
+ACCIONES_ANALITICA = {
+    "Confirmada": "confirmar",
+    "Rechazada": "rechazar",
+    "Cancelada": "cancelar",
+    "Finalizada": "finalizar",
+    "No asistió": "marcar_inasistencia",
+}
 MAX_MOTIVO_CANCELACION = 1000
 
 
@@ -82,6 +89,8 @@ class DetalleReservaScreen(MDScreen):
         self.pantalla_origen = pantalla_origen
 
     def on_pre_enter(self, *args):
+        if self.tiene_permiso_reserva():
+            MDApp.get_running_app().analitica.registrar("detalle_reserva_abierto")
         self.titulo.text = "Detalle de reserva"
         self.header.cambiar_titulo("Turtly Admin")
         self.scroll.scroll_y = 1
@@ -286,7 +295,9 @@ class DetalleReservaScreen(MDScreen):
         self.cambios_en_curso.add(reserva)
         self.estado_reserva = None
         self.mostrar_mensaje("Actualizando reserva…")
-        sesion = MDApp.get_running_app().sesion
+        app = MDApp.get_running_app()
+        sesion = app.sesion
+        intento = app.analitica.iniciar_intento(ACCIONES_ANALITICA[estado])
 
         def enviar():
             if estado == "Cancelada":
@@ -294,6 +305,16 @@ class DetalleReservaScreen(MDScreen):
             return cambiar_estado_reserva(sesion, *reserva, estado)
 
         def completar(respuesta, error=None):
+            codigo = respuesta.status_code if respuesta is not None else (None if error else 401)
+            desenlace = {
+                200: "confirmado",
+                401: "sesion_expirada",
+                403: "sin_permiso",
+                404: "rechazado",
+                409: "rechazado",
+                422: "rechazado",
+            }.get(codigo, "sin_confirmar")
+            app.analitica.terminar_intento(intento, desenlace)
             self.cambios_en_curso.discard(reserva)
             if self.manager.current != self.name or self.reserva_actual != reserva:
                 return

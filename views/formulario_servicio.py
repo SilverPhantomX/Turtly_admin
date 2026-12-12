@@ -208,8 +208,6 @@ class FormularioServicioScreen(MDScreen):
                     mensaje = detalle
             except ValueError:
                 pass
-        print('HTTP:', respuesta.status_code)
-        print('Respuesta:', respuesta.text)
         mostrar_dialogo('Error', mensaje)
 
     def error_guardado(self, mensaje):

@@ -10,7 +10,9 @@ from kivymd.uix.scrollview import MDScrollView
 from services.reserva_service import obtener_reservas, obtener_resumen_reservas, puede_administrar_reservas
 from services.tareas import ejecutar_tarea
 from views.barra_navegacion import BarraNavegacion
-from views.componentes import ajustar_ancho, boton_contorno, boton_enlace, chip, mostrar_dialogo, tarjeta
+from views.componentes import (
+    ajustar_ancho, boton_contorno, boton_enlace, chip, mostrar_dialogo, tarjeta, visible_en_scroll,
+)
 from views.estilos import AZUL, AZUL_SUAVE, BLANCO, BORDE, FONDO, GRIS_ICONO, GUINDA
 from views.formato_reservas import COLORES_ESTADO, horario_reserva
 from views.header import Header
@@ -41,7 +43,7 @@ class InicioScreen(MDScreen):
         header.add_widget(self.actualizar)
         layout.add_widget(header)
 
-        scroll = MDScrollView(do_scroll_x=False)
+        self.scroll = MDScrollView(do_scroll_x=False)
         contenido = MDBoxLayout(orientation="vertical", adaptive_height=True, spacing=dp(10))
         ajustar_ancho(contenido)
         self.lbl_nombre = MDLabel(bold=True, font_style="Title", role="large", adaptive_height=True)
@@ -52,7 +54,8 @@ class InicioScreen(MDScreen):
         contenido.add_widget(self.lbl_establecimiento)
         contenido.add_widget(boton_enlace("Cambiar establecimiento", self.volver))
 
-        contenido.add_widget(self.titulo("Resumen de reservas"))
+        self.titulo_resumen = self.titulo("Resumen de reservas")
+        contenido.add_widget(self.titulo_resumen)
         self.resumen = MDBoxLayout(orientation="vertical", adaptive_height=True)
         contenido.add_widget(self.resumen)
 
@@ -82,8 +85,8 @@ class InicioScreen(MDScreen):
                 self.acceso_reservas = boton
             accesos.add_widget(boton)
         contenido.add_widget(accesos)
-        scroll.add_widget(contenido)
-        layout.add_widget(scroll)
+        self.scroll.add_widget(contenido)
+        layout.add_widget(self.scroll)
         layout.add_widget(BarraNavegacion(pantalla_actual="inicio"))
         self.add_widget(layout)
 
@@ -95,6 +98,7 @@ class InicioScreen(MDScreen):
         membresia = MDApp.get_running_app().establecimiento_actual
         if membresia is None:
             return
+        self.actualizar_configuracion(registrar=False)
         establecimiento = membresia["establecimiento"]
         id_establecimiento = establecimiento["id_establecimiento"]
         self.lbl_nombre.text = establecimiento["nombre"]
@@ -108,6 +112,18 @@ class InicioScreen(MDScreen):
         else:
             self.mostrar_mensaje(self.resumen, "No tienes acceso al resumen de reservas.", error=True)
             self.mostrar_mensaje(self.proximas, "No tienes acceso a las próximas reservas.", error=True)
+
+    def actualizar_configuracion(self, _dt=0, *, registrar=True):
+        if self.manager.current != self.name:
+            return
+        app = MDApp.get_running_app()
+        if app.establecimiento_actual is None:
+            return
+        app.configuracion_remota.recargar()
+        texto, variante = app.configuracion_remota.presentacion(app.analitica.sesion)
+        self.titulo_resumen.text = texto
+        if registrar and visible_en_scroll(self.titulo_resumen, self.scroll):
+            app.analitica.registrar_variante(variante)
 
     def on_pre_leave(self, *args):
         self.version_carga += 1
