@@ -14,6 +14,17 @@ def exigir(condicion, mensaje):
         raise SystemExit(mensaje)
 
 
+def verificar_orientacion(manifiesto, configuracion):
+    orientaciones = {
+        "portrait": ("portrait", "0x0*1"),
+        "all": ("unspecified", "0xffffffff"),
+    }
+    exigir(configuracion in orientaciones, f"Orientación sin verificación: {configuracion}")
+    nombre, valor = orientaciones[configuracion]
+    patron = rf'screenOrientation[^\n]*(?:Raw: "{nombre}"|{valor})[ \t]*$'
+    exigir(re.search(patron, manifiesto, re.M), f"Se esperaba screenOrientation={nombre}.")
+
+
 def verificar(apk, aapt):
     spec = ConfigParser()
     spec.read(Path(__file__).resolve().parents[1] / "buildozer.spec")
@@ -33,8 +44,7 @@ def verificar(apk, aapt):
     manifiesto = check_output([aapt, "dump", "xmltree", str(apk), "AndroidManifest.xml"], text=True)
     exigir(re.search(r"allowBackup.*0x0\s*$", manifiesto, re.M), "Se esperaba allowBackup=false")
     exigir("networkSecurityConfig" in manifiesto, "Falta la política de red Android.")
-    exigir('Raw: "portrait"' in manifiesto or re.search(r"screenOrientation.*0x1\s*$", manifiesto, re.M),
-           "Se esperaba orientación vertical predeterminada.")
+    verificar_orientacion(manifiesto, app["orientation"])
 
     with ZipFile(apk) as archivo:
         lib = "lib/arm64-v8a/"
