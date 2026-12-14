@@ -7,7 +7,8 @@ from views.estilos import AZUL, BLANCO, BORDE, GRIS_TEXTO, ALTO_BARRA
 from views.componentes import mostrar_dialogo
 
 class Pestana(ButtonBehavior, MDBoxLayout):
-    pass
+    def on_state(self, _, estado):
+        self.md_bg_color = BORDE if estado == "down" else BLANCO
 
 class BarraNavegacion(MDBoxLayout):
     def __init__(self, pantalla_actual='', **kwargs):

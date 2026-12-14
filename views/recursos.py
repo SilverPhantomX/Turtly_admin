@@ -4,6 +4,7 @@ from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.scrollview import MDScrollView
 from kivymd.uix.label import MDLabel
+from views.header import TituloEncabezado
 from kivymd.uix.card import MDCard
 from kivymd.uix.button import MDButton, MDButtonText
 from kivymd.uix.textfield import MDTextField, MDTextFieldHintText
@@ -94,7 +95,7 @@ class RecursosScreen(MDScreen):
             size_hint_x=1,
             spacing=dp(0)
         )
-        self.lbl_establecimiento = MDLabel(
+        self.lbl_establecimiento = TituloEncabezado(
             text="",
             halign="center",
             theme_text_color="Custom",
@@ -446,13 +447,14 @@ class RecursosScreen(MDScreen):
 
             acciones = MDBoxLayout(
                 size_hint_y=None,
-                height=dp(45),
+                height=dp(48),
                 spacing=dp(10)
             )
 
             boton_editar = MDButton(
                 MDButtonText(text="Editar"),
-                style="text"
+                style="text", theme_width="Custom", theme_height="Custom",
+                size_hint=(1, None), height=dp(48),
             )
 
             boton_editar.bind(
@@ -466,7 +468,8 @@ class RecursosScreen(MDScreen):
                 MDButtonText(
                     text="Desactivar" if activo else "Reactivar"
                 ),
-                style="text"
+                style="text", theme_width="Custom", theme_height="Custom",
+                size_hint=(1, None), height=dp(48),
             )
 
             boton_estado.bind(

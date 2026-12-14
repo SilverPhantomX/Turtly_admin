@@ -1,10 +1,9 @@
-from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
+from views.estilos import AZUL, BORDE, FONDO, AZUL_SUAVE
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.scrollview import MDScrollView
 from kivymd.uix.label import MDLabel
-from kivymd.uix.card import MDCard
 from kivymd.uix.button import MDButton, MDButtonText, MDButtonIcon
 from kivy.metrics import dp
 
@@ -162,30 +161,21 @@ class GestionScreen(MDScreen):
 
     def crear_opcion(self, titulo, icono, pantalla):
 
-        tarjeta = MDCard(theme_bg_color="Custom", line_color=BORDE, theme_line_color="Custom", 
-            orientation="vertical",
-            size_hint_y=None,
-            height=dp(55),
-            padding=dp(5),
-            radius=[dp(10)],
-            md_bg_color=AZUL_SUAVE
-        )
-
         boton = MDButton(
             MDButtonIcon(icon=icono, theme_icon_color="Custom", icon_color=AZUL),
             MDButtonText(text=titulo, theme_text_color="Custom", text_color=AZUL),
-            style="text",
-            pos_hint={"center_y": 0.5}
+            style="filled", theme_bg_color="Custom", md_bg_color=AZUL_SUAVE,
+            theme_width="Custom", theme_height="Custom",
+            size_hint=(1, None), height=dp(55),
         )
 
         boton.bind(
+            state=lambda widget, estado: setattr(widget, "md_bg_color", BORDE if estado == "down" else AZUL_SUAVE),
             on_release=lambda *args:
                 self.navegar(pantalla)
         )
 
-        tarjeta.add_widget(boton)
-
-        self.lista.add_widget(tarjeta)
+        self.lista.add_widget(boton)
 
     def navegar(self, pantalla):
 

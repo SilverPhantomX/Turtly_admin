@@ -4,7 +4,7 @@ from kivy.clock import Clock
 from kivy.metrics import dp
 from kivymd.app import MDApp
 from kivymd.uix.boxlayout import MDBoxLayout
-from kivymd.uix.button import MDIconButton
+from kivymd.uix.button import MDButtonText, MDIconButton
 from kivymd.uix.label import MDLabel
 from kivymd.uix.menu import MDDropdownMenu
 from kivymd.uix.screen import MDScreen
@@ -44,6 +44,7 @@ class ReservasScreen(MDScreen):
         self.menu = None
         self.dialogo = None
         self.filtros = {}
+        self.filtros_entrada = None
         self.seleccion = {}
         self.catalogos = {}
         self.desplazamiento = 0
@@ -161,12 +162,17 @@ class ReservasScreen(MDScreen):
         id_establecimiento = establecimiento["id_establecimiento"]
         sin_permiso = not puede_administrar_reservas(membresia, id_establecimiento)
         self.boton_verificar_codigo.disabled = self.boton_calendario.disabled = sin_permiso
-        if id_establecimiento != self.id_establecimiento:
+        filtros_entrada, self.filtros_entrada = self.filtros_entrada, None
+        cambio_establecimiento = id_establecimiento != self.id_establecimiento
+        if cambio_establecimiento:
             self.id_establecimiento = id_establecimiento
             self.catalogos.clear()
+        if cambio_establecimiento or filtros_entrada is not None:
             self.resumen.text = ""
             self.filtros.clear()
-            if app.preferencias.obtener("solo_proximas"):
+            if filtros_entrada is not None:
+                self.filtros.update(filtros_entrada)
+            elif app.preferencias.obtener("solo_proximas"):
                 self.filtros["solo_proximas"] = True
             self.actualizar_etiqueta_filtros()
             self.aviso_filtros.text = ""
@@ -176,6 +182,9 @@ class ReservasScreen(MDScreen):
 
         self.cargar_pagina(self.desplazamiento)
         self.cargar_opciones()
+
+    def preparar_filtros(self, filtros):
+        self.filtros_entrada = dict(filtros)
 
     def abrir_verificacion(self, *args):
         if self.manager.current == self.name and not self.boton_verificar_codigo.disabled:
@@ -472,8 +481,9 @@ class ReservasScreen(MDScreen):
                     adaptive_height=True, font_style="Body", role="medium"),
             MDLabel(text=f"{horario_reserva(reserva)}\n{personas}",
                     adaptive_height=True, font_style="Body", role="medium"),
-            boton_enlace("Ver detalle", lambda *_: self.ver_detalle(reserva["id_reserva"])),
+            MDButtonText(text="Ver detalle", theme_text_color="Custom", text_color=AZUL),
             color=BLANCO,
+            accion=lambda *_: self.ver_detalle(reserva["id_reserva"]),
         )
 
     def ver_detalle(self, id_reserva):

@@ -107,25 +107,17 @@ class Sesion:
             return ["No se pudo conectar con el servidor."]
         
     def cerrar(self):
+        with self._lock:
+            try:
+                if self.access_token:
+                    respuesta = self.post("/auth/logout")
+                    if self.access_token and (respuesta is None or respuesta.status_code != 204):
+                        return ["No se pudo cerrar la sesión en el servidor."]
+            except requests.exceptions.RequestException:
+                return ["No se pudo conectar con el servidor."]
 
-        try:
-            if self.access_token:
-                respuesta = self.api.post(
-                    "/auth/logout",
-                    headers={
-                        "Authorization": f"Bearer {self.access_token}"
-                    }
-                )
-
-                if respuesta.status_code != 204:
-                    return ["No se pudo cerrar la sesión en el servidor."]
-
-        except requests.exceptions.RequestException:
-            return ["No se pudo conectar con el servidor."]
-
-        self._descartar_sesion()
-
-        return []
+            self._descartar_sesion()
+            return []
 
     def _descartar_sesion(self, revocar=False):
         try:

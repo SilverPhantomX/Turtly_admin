@@ -15,6 +15,7 @@ from views.barra_navegacion import BarraNavegacion
 from views.componentes import ajustar_ancho, boton_enlace, boton_principal, campo_texto, tarjeta
 from views.estilos import AZUL_SUAVE, BLANCO, FONDO, GRIS_ICONO, GUINDA, VERDE
 from views.formato_reservas import fecha_reserva
+from services.fechas import mostrar_fecha_hora
 from views.header import Header
 
 
@@ -200,8 +201,11 @@ class VerificarCodigoScreen(MDScreen):
             text="Ingreso registrado", bold=True, adaptive_height=True,
             theme_text_color="Custom", text_color=VERDE,
         )
+        membresia = MDApp.get_running_app().establecimiento_actual or {}
+        zona = membresia.get("establecimiento", {}).get("zona_horaria")
+        fecha = mostrar_fecha_hora(ingreso, zona, formato="%d/%m/%Y  ·  %H:%M")
         datos = MDLabel(
-            text=f"Reserva #{id_reserva}\n{ingreso:%d/%m/%Y  ·  %H:%M} UTC",
+            text=f"Reserva #{id_reserva}\n{fecha}",
             adaptive_height=True,
         )
 
