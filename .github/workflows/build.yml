@@ -160,15 +160,19 @@ jobs:
       - name: Verificar manifiesto, runtime y firma
         run: |
           set -euo pipefail
+          shopt -s nullglob
+          apks=(bin/*.apk)
+          test "${#apks[@]}" -eq 1
           tools="$ANDROID_HOME/build-tools/35.0.0"
-          "$tools/apksigner" verify --verbose --print-certs bin/*.apk | tee artifacts/firma.log
-          python android_build/verify_apk.py bin/*.apk "$tools/aapt" 2>&1 | tee artifacts/apk.log
+          "$tools/apksigner" verify --verbose --print-certs "${apks[0]}" | tee artifacts/firma.log
+          python android_build/verify_apk.py "${apks[0]}" "$tools/aapt" 2>&1 | tee artifacts/apk.log
+          mv -- "${apks[0]}" bin/Turtly_Admin.apk
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
           name: Turtly-Admin-apk
-          path: bin/*.apk
+          path: bin/Turtly_Admin.apk
           if-no-files-found: error
 
       - name: Conservar logs
