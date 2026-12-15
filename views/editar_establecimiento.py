@@ -7,6 +7,7 @@ from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.scrollview import MDScrollView
 from kivymd.uix.label import MDLabel
+from views.header import TituloEncabezado
 from kivymd.uix.button import (
     MDButton,
     MDButtonText,
@@ -98,7 +99,7 @@ class EditarEstablecimientoScreen(MDScreen):
             orientation="vertical"
         )
 
-        self.lbl_establecimiento = MDLabel(
+        self.lbl_establecimiento = TituloEncabezado(
             text="",
             halign="center",
             theme_text_color="Custom",

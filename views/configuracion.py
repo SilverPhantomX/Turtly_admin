@@ -4,6 +4,7 @@ from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.scrollview import MDScrollView
 from kivymd.uix.label import MDLabel
+from views.header import TituloEncabezado
 from kivymd.uix.button import (
     MDButton,
     MDButtonText,
@@ -85,7 +86,7 @@ class ConfiguracionScreen(MDScreen):
             orientation="vertical"
         )
 
-        self.lbl_establecimiento = MDLabel(
+        self.lbl_establecimiento = TituloEncabezado(
             text="",
             halign="center",
             theme_text_color="Custom",
@@ -279,7 +280,7 @@ class ConfiguracionScreen(MDScreen):
 
         fila_asignacion = MDBoxLayout(
             size_hint_y=None,
-            height=dp(44),
+            height=dp(48),
             spacing=dp(8)
         )
 
@@ -305,6 +306,8 @@ class ConfiguracionScreen(MDScreen):
             boton = MDButton(
                 texto,
                 style="filled",
+                theme_width="Custom", theme_height="Custom",
+                size_hint=(1, None), height=dp(48),
                 theme_bg_color="Custom",
                 md_bg_color=(
                     AZUL if seleccionado else BLANCO

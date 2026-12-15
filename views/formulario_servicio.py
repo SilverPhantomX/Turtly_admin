@@ -7,6 +7,7 @@ from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.scrollview import MDScrollView
 from kivymd.uix.label import MDLabel
+from views.header import TituloEncabezado
 from kivymd.uix.button import MDButton, MDButtonText, MDIconButton
 from kivymd.uix.textfield import MDTextField, MDTextFieldHintText
 from kivy.metrics import dp
@@ -35,7 +36,7 @@ class FormularioServicioScreen(MDScreen):
         self.boton_volver.bind(on_release=self.volver)
         header.add_widget(self.boton_volver)
         titulos = MDBoxLayout(orientation='vertical', padding=[0, dp(10), 0, dp(10)])
-        self.lbl_establecimiento = MDLabel(text='', halign='center',
+        self.lbl_establecimiento = TituloEncabezado(text='', halign='center',
             theme_text_color='Custom', text_color=BLANCO)
         self.lbl_titulo = MDLabel(text='Nuevo servicio', halign='center',
             bold=True, theme_text_color='Custom', text_color=BLANCO)

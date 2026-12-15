@@ -1,5 +1,4 @@
-from datetime import datetime, timezone
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from services.fechas import mostrar_fecha_hora
 
 from kivy.metrics import dp
 from kivymd.app import MDApp
@@ -186,13 +185,9 @@ class NotificacionesScreen(MDScreen):
         for aviso in self.items:
             sin_leer = aviso["fecha_lectura"] is None
             est = aviso["establecimiento"] or {}
-            try:
-                zona = ZoneInfo(est["zona_horaria"]) if est else timezone.utc
-            except ZoneInfoNotFoundError:
-                zona = timezone.utc
-            fecha = datetime.fromisoformat(aviso["fecha_creacion"]).astimezone(zona)
+            fecha = mostrar_fecha_hora(aviso.get("fecha_creacion"), est.get("zona_horaria"), dispositivo=not est)
             contexto = " · ".join(filter(None, (
-                est.get("nombre"), f"{fecha:%d/%m/%Y %H:%M %Z}", "Sin leer" if sin_leer else "Leída",
+                est.get("nombre"), fecha, "Sin leer" if sin_leer else "Leída",
             )))
             panel = tarjeta(
                 MDLabel(text=aviso["titulo"], bold=True, adaptive_height=True),

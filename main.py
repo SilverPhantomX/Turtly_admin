@@ -9,7 +9,7 @@ from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.dialog import MDDialog
 from kivymd.uix.menu import MDDropdownMenu
 from kivymd.uix.pickers import MDModalDatePicker, MDModalInputDatePicker
-from views.componentes import logo
+from views.componentes import logo, mostrar_dialogo
 from views.estilos import AZUL, FONDO, LOGO
 from kivy.utils import platform
 from kivy.core.window import Window
@@ -39,6 +39,7 @@ from services.sesion import Sesion
 from services.tareas import ejecutar_tarea
 from views.perfil import PerfilScreen
 from views.login import LoginScreen
+from views.area_android import preparar_area_android
 from views.registro import RegistroScreen
 from views.mis_establecimientos import MisEstablecimientosScreen
 from views.recursos import RecursosScreen
@@ -77,18 +78,17 @@ class TurtlyAdminApp(MDApp):
         self.theme_cls.theme_style = "Light"
         self.theme_cls.primary_palette = "Lightseagreen"
         Window.clearcolor = FONDO
-        if platform == "android":
-            Window.softinput_mode = "below_target"
 
         # Servicio de sesión
         self.sesion = Sesion()
+        self.cerrando_sesion = False
         self.analitica = AnaliticaLocal(self.user_data_dir, "admin")
         self.diagnostico = Diagnostico(self.user_data_dir, self.analitica)
         self.configuracion_remota = ConfiguracionRemota(
             self.user_data_dir, Path(__file__).with_name("data") / "remote_config.json", "admin",
         )
         self.preferencias = PreferenciasLocales(
-            self.user_data_dir, {"solo_proximas": (False, True)},
+            self.user_data_dir, {"solo_proximas": (False, True), "proximas_minimizadas": (False, True)},
         )
 
         # Establecimiento seleccionado
@@ -153,6 +153,7 @@ class TurtlyAdminApp(MDApp):
 
     def on_start(self):
 
+        self.area_android = preparar_area_android(self.root)
         self.analitica.iniciar_sesion()
         inicio = self.root.get_screen("inicio")
         self.sondeo_configuracion = Clock.schedule_interval(inicio.actualizar_configuracion, 0.5)
@@ -171,6 +172,8 @@ class TurtlyAdminApp(MDApp):
         self.avisos.reanudar()
 
     def on_stop(self):
+        if self.area_android is not None:
+            self.area_android.cancel()
         self.avisos.pausar()
         self.sondeo_configuracion.cancel()
         self.analitica.cerrar()
@@ -203,10 +206,34 @@ class TurtlyAdminApp(MDApp):
         return False
 
     def abrir_notificaciones(self):
-        if self.sesion.esta_activa() and self.root.current != "notificaciones":
+        if not self.cerrando_sesion and self.sesion.esta_activa() and self.root.current != "notificaciones":
             pantalla = self.root.get_screen("notificaciones")
             pantalla.origen = self.root.current
             self.root.current = pantalla.name
+
+    def confirmar_cierre(self, iniciar, terminar):
+        def cerrar():
+            if self.cerrando_sesion:
+                return
+            self.cerrando_sesion = True
+            self.avisos.reiniciar(None)
+            iniciar()
+
+            def completar(errores):
+                self.cerrando_sesion = False
+                terminar(not errores)
+                if errores:
+                    mostrar_dialogo("No se pudo cerrar sesión", "\n".join(errores))
+                    return
+                self.establecimiento_actual = None
+                self.avisos.reiniciar(None)
+                self.root.current = "login"
+
+            ejecutar_tarea(self.sesion.cerrar, completar, lambda mensaje: completar([mensaje]))
+
+        mostrar_dialogo("Cerrar sesión", "¿Quieres cerrar sesión en Turtly Admin?", [
+            ("Volver", None), ("Cerrar sesión", cerrar),
+        ])
 
     def sondear_notificaciones(self):
         self.avisos.sondear()

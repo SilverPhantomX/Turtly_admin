@@ -2,14 +2,64 @@
 import json
 import sys
 from time import monotonic
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from kivy.clock import Clock
+from kivy.input.motionevent import MotionEvent
+from kivy.metrics import dp
 from kivymd.uix.button import MDButton, MDButtonText
 from kivymd.uix.textfield import MDTextField
 
 from main import TurtlyAdminApp
 from services import sesion as almacenamiento_sesion
+from services.logging_seguro import cerrar_logging
 from services.sesion import Sesion
+from views.componentes import TarjetaPulsable
+from views.estilos import LOGO
+from views.header import CampanaNotificaciones, Header
+from views.portada import Portada
+
+
+class ToquePrueba(MotionEvent):
+    def depack(self, posicion):
+        self.sx, self.sy = posicion
+        self.profile = ["pos"]
+        super().depack(posicion)
+
+
+def comprobar_encabezado_y_gestion(app):
+    encabezado = Header("Academia de Artes Musicales UCT", width=dp(320))
+    campana = next(w for w in encabezado.children if isinstance(w, CampanaNotificaciones))
+    app.notificaciones_sin_leer = 120
+    encabezado.do_layout()
+    encabezado.lbl_titulo.texture_update()
+    assert encabezado.lbl_titulo.right <= campana.x
+    assert encabezado.lbl_titulo.texture_size[1] <= encabezado.height
+    assert campana.contador.text == "99+"
+    app.notificaciones_sin_leer = 0
+
+    portada = Portada()
+    assert portada.marcador.opacity == 1
+    portada.mostrar(LOGO)
+    esperar(lambda: portada.marcador.opacity == 0, "carga de portada")
+    assert Portada(url=LOGO).marcador.opacity == 0
+
+    gestion = app.root.get_screen("gestion")
+    with patch.object(gestion, "navegar") as navegar:
+        gestion.crear_opcion("Recursos", "door-open", "recursos")
+        boton = gestion.lista.children[0]
+        boton.pos = (0, 0)
+        boton.width = dp(280)
+        for i, x in enumerate((dp(4), boton.width / 2, boton.width - dp(4))):
+            toque = ToquePrueba("prueba", i, (x / 1000, boton.center_y / 1000), is_touch=True)
+            toque.scale_for_screen(1001, 1001)
+            boton.on_touch_down(toque)
+            assert boton.state == "down"
+            toque.grab_current = boton
+            boton.on_touch_up(toque)
+        assert navegar.call_count == 3
+        assert all(llamada.args == ("recursos",) for llamada in navegar.call_args_list)
 
 
 def esperar(condicion, descripcion):
@@ -26,18 +76,21 @@ def textos(widget):
 def pulsar(raiz, texto):
     boton = next(
         w for w in raiz.walk(restrict=True)
-        if isinstance(w, MDButton) and any(isinstance(h, MDButtonText) and h.text == texto for h in w.children)
+        if isinstance(w, (MDButton, TarjetaPulsable))
+        and any(isinstance(h, MDButtonText) and h.text == texto for h in w.children)
     )
     assert not boton.disabled, f"{texto} está deshabilitado"
     boton.dispatch("on_release")
 
 
-def ejecutar(datos):
+def ejecutar(datos, directorio):
     # Las peticiones y los tokens son reales. El llavero del sistema queda fuera de la prueba.
     almacenamiento_sesion.guardar_token = lambda _: None
     almacenamiento_sesion.eliminar_token = lambda: None
     app = TurtlyAdminApp()
+    app._user_data_dir = directorio
     app.root = app.build()
+    comprobar_encabezado_y_gestion(app)
     inicio = app.root.get_screen("inicio")
     lista = app.root.get_screen("reservas")
     detalle = app.root.get_screen("detalle_reserva")
@@ -84,6 +137,28 @@ def ejecutar(datos):
 
     entrar("propietario")
     assert "24" in textos(inicio.resumen) and len(inicio.proximas.children) == 3
+    proximas = list(inicio.proximas.children)
+    inicio.alternar_proximas()
+    assert inicio.proximas.parent is None and not inicio.cargas
+    inicio.alternar_proximas()
+    assert inicio.proximas.parent is inicio.espacio_proximas and proximas == inicio.proximas.children
+    app.preferencias.guardar("solo_proximas", True)
+    for titulo in inicio.CAMPOS:
+        indicador = next(
+            widget for widget in inicio.resumen.walk(restrict=True)
+            if isinstance(widget, TarjetaPulsable) and titulo in textos(widget)
+        )
+        indicador.dispatch("on_release")
+        esperar(lambda: not lista.cargando and not lista.cargando_opciones, titulo)
+        assert app.root.current == "reservas"
+        assert lista.filtros == inicio.FILTROS[inicio.CAMPOS[titulo]] and lista.desplazamiento == 0
+        app.root.current = "inicio"
+        esperar(lambda: not inicio.cargas, "regreso del filtro")
+    inicio.abrir_indicador("total", id_est)
+    esperar(lambda: not lista.cargando and not lista.cargando_opciones, "limpiar filtros desde Total")
+    assert not lista.filtros
+    app.root.current = "inicio"
+    esperar(lambda: not inicio.cargas, "regreso desde Total")
     pulsar(inicio.proximas.children[-1], "Ver detalle")
     esperar(lambda: not detalle.cargando, "detalle desde el dashboard")
     detalle.volver()
@@ -122,6 +197,8 @@ def ejecutar(datos):
     assert "Mantenimiento" in textos(detalle.datos)
     entrar("trabajador")
     abrir_detalle(ids[2])
+    assert "Cancelar reserva" not in textos(detalle.datos)
+    cambiar("Confirmar", "Confirmar", "Confirmada")
     cambiar("Cancelar reserva", "Cancelar reserva", "Cancelada")
     assert "Motivo de cancelación" not in textos(detalle.datos)
     abrir_detalle(ids[9])
@@ -193,6 +270,26 @@ def ejecutar(datos):
     print("Aislamiento, autenticación, cambio de establecimiento y revocación de permisos verificados.")
     assert not problemas, "\n".join(problemas)
 
+    entrar("propietario")
+    app.root.current = "mis_establecimientos"
+    selector = app.root.current_screen
+    esperar(lambda: not selector.procesando, "establecimientos antes de salir")
+    token = app.sesion.access_token
+    app.sesion.access_token = "token-de-prueba-invalido"
+    with patch("main.mostrar_dialogo") as confirmar:
+        selector.boton_cerrar.dispatch("on_release")
+        confirmar.assert_called_once()
+        assert app.sesion.esta_activa()
+        confirmar.call_args.args[2][-1][1]()
+    esperar(lambda: app.root.current == "login", "cierre desde Mis establecimientos")
+    assert app.establecimiento_actual is None and not app.sesion.esta_activa()
+    assert app.sesion.api.get("/auth/perfil", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+    conectar("propietario")
+
 
 if __name__ == "__main__":
-    ejecutar(json.load(sys.stdin))
+    with TemporaryDirectory() as directorio:
+        try:
+            ejecutar(json.load(sys.stdin), directorio)
+        finally:
+            cerrar_logging()

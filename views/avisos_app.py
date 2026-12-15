@@ -42,20 +42,29 @@ class AvisosApp:
             self.expiracion_aviso.cancel()
             self.expiracion_aviso = None
         if self.aviso is not None:
+            self.app.root.unbind(pos=self.posicionar_aviso, size=self.posicionar_aviso)
             Window.remove_widget(self.aviso)
         self.aviso = None
+
+    def posicionar_aviso(self, *_):
+        raiz = self.app.root
+        self.aviso.width = raiz.width * 0.9
+        self.aviso.center_x = raiz.center_x
+        self.aviso.y = raiz.y + dp(72)
 
     def mostrar_aviso(self):
         self.cerrar_aviso()
         self.aviso = MDBoxLayout(
-            size_hint=(0.9, None), height=dp(48), y=dp(72),
-            pos_hint={"center_x": 0.5}, md_bg_color=GRIS_ICONO, radius=[dp(8)],
+            size_hint=(None, None), height=dp(48),
+            md_bg_color=GRIS_ICONO, radius=[dp(8)],
         )
         self.aviso.add_widget(MDLabel(
             text="Tienes una nueva notificación", halign="center",
             theme_text_color="Custom", text_color=BLANCO,
         ))
         Window.add_widget(self.aviso)
+        self.posicionar_aviso()
+        self.app.root.bind(pos=self.posicionar_aviso, size=self.posicionar_aviso)
         self.expiracion_aviso = Clock.schedule_once(self.cerrar_aviso, 4)
 
     def cambiar_pantalla(self, _, pantalla):
@@ -75,7 +84,7 @@ class AvisosApp:
     def sondear(self, *_):
         app = self.app
         sesion = app.sesion
-        if self.evento is None or app.root.current in self.PANTALLAS_PUBLICAS:
+        if self.evento is None or app.cerrando_sesion or app.root.current in self.PANTALLAS_PUBLICAS:
             return
         if not sesion.esta_activa():
             self.reiniciar(None)

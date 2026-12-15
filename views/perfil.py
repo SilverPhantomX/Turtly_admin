@@ -10,9 +10,8 @@ from kivy.metrics import dp
 
 from views.header import Header
 from views.barra_navegacion import BarraNavegacion
-from views.componentes import boton_enlace, mostrar_dialogo
-
-from services.tareas import ejecutar_tarea
+from views.componentes import boton_enlace
+from services.fechas import mostrar_fecha_hora
 
 
 # Color principal definido en views.estilos.
@@ -165,10 +164,10 @@ class PerfilScreen(MDScreen):
             f"Correo: {usuario.get('correo', '')}"
         )
 
-        fecha = usuario.get("fecha_registro") or ""
+        fecha = mostrar_fecha_hora(usuario.get("fecha_registro"), formato="%d/%m/%Y", dispositivo=True)
 
         self.lbl_fecha_registro.text = (
-            f"Fecha de registro: {fecha[:10]}"
+            f"Fecha de registro: {fecha}"
         )
 
         self.lbl_establecimiento.text = (
@@ -203,39 +202,10 @@ class PerfilScreen(MDScreen):
 
         app = MDApp.get_running_app()
 
-        self.cambiar_estado(True)
-
-        ejecutar_tarea(
-            tarea=app.sesion.cerrar,
-            al_completar=self.resultado_cierre,
-            al_error=self.error_cierre
-        )
+        app.confirmar_cierre(lambda: self.cambiar_estado(True), lambda _: self.cambiar_estado(False))
 
     def cambiar_estado(self, procesando):
 
         self.procesando = procesando
         self.boton_cerrar.disabled = procesando
         self.boton_cambiar.disabled = procesando
-
-    def resultado_cierre(self, errores):
-
-        self.cambiar_estado(False)
-
-        if errores:
-            mostrar_dialogo(
-                "Error",
-                "\n".join(errores)
-            )
-            return
-
-        app = MDApp.get_running_app()
-
-        app.establecimiento_actual = None
-
-        self.manager.current = "login"
-
-    def error_cierre(self, mensaje):
-
-        self.cambiar_estado(False)
-
-        mostrar_dialogo("Error", mensaje)

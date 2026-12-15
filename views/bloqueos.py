@@ -1,11 +1,13 @@
 from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from datetime import datetime, timezone
+from services.fechas import mostrar_fecha_hora
 
 from kivymd.app import MDApp
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.boxlayout import MDBoxLayout
 from kivymd.uix.scrollview import MDScrollView
 from kivymd.uix.label import MDLabel
+from views.header import TituloEncabezado
 from kivymd.uix.card import MDCard
 from kivymd.uix.button import (
     MDButton,
@@ -104,7 +106,7 @@ class BloqueosScreen(MDScreen):
             orientation="vertical"
         )
 
-        self.lbl_establecimiento = MDLabel(
+        self.lbl_establecimiento = TituloEncabezado(
             text="",
             halign="center",
             theme_text_color="Custom",
@@ -493,10 +495,9 @@ class BloqueosScreen(MDScreen):
         )
 
     def formatear_fecha(self, fecha):
-
-        return self.convertir_fecha(
-            fecha
-        ).strftime("%d/%m/%Y %H:%M")
+        membresia = MDApp.get_running_app().establecimiento_actual or {}
+        zona = membresia.get("establecimiento", {}).get("zona_horaria")
+        return mostrar_fecha_hora(fecha, zona)
 
     def obtener_estado(self, bloqueo):
 

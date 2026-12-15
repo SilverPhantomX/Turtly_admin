@@ -1,9 +1,9 @@
 from kivy.metrics import dp
 from kivymd.app import MDApp
 from kivymd.uix.boxlayout import MDBoxLayout
-from kivymd.uix.button import MDIconButton
+from kivymd.uix.button import MDButtonText, MDIconButton
 from kivymd.uix.gridlayout import MDGridLayout
-from kivymd.uix.label import MDLabel
+from kivymd.uix.label import MDIcon, MDLabel
 from kivymd.uix.screen import MDScreen
 from kivymd.uix.scrollview import MDScrollView
 
@@ -11,7 +11,7 @@ from services.reserva_service import obtener_reservas, obtener_resumen_reservas,
 from services.tareas import ejecutar_tarea
 from views.barra_navegacion import BarraNavegacion
 from views.componentes import (
-    ajustar_ancho, boton_contorno, boton_enlace, chip, mostrar_dialogo, tarjeta, visible_en_scroll,
+    TarjetaPulsable, ajustar_ancho, boton_contorno, boton_enlace, chip, mostrar_dialogo, tarjeta, visible_en_scroll,
 )
 from views.estilos import AZUL, AZUL_SUAVE, BLANCO, BORDE, FONDO, GRIS_ICONO, GUINDA
 from views.formato_reservas import COLORES_ESTADO, horario_reserva
@@ -27,6 +27,13 @@ class InicioScreen(MDScreen):
         "Confirmadas": "confirmadas", "Finalizadas": "finalizadas",
         "Canceladas": "canceladas", "Rechazadas": "rechazadas",
         "Expiradas": "expiradas", "No asistieron": "no_asistio",
+    }
+    FILTROS = {
+        "total": {}, "proximas": {"solo_proximas": True},
+        "pendientes": {"estado": "Pendiente"}, "confirmadas": {"estado": "Confirmada"},
+        "finalizadas": {"estado": "Finalizada"}, "canceladas": {"estado": "Cancelada"},
+        "rechazadas": {"estado": "Rechazada"}, "expiradas": {"estado": "Expirada"},
+        "no_asistio": {"estado": "No asistió"},
     }
 
     def __init__(self, **kwargs):
@@ -59,16 +66,24 @@ class InicioScreen(MDScreen):
         self.resumen = MDBoxLayout(orientation="vertical", adaptive_height=True)
         contenido.add_widget(self.resumen)
 
-        fila_proximas = MDBoxLayout(adaptive_height=True, spacing=dp(8))
+        fila_proximas = MDBoxLayout(size_hint_y=None, height=dp(48), spacing=dp(8))
+        plegar = TarjetaPulsable(
+            spacing=dp(8), color_base=FONDO, md_bg_color=FONDO, on_release=self.alternar_proximas,
+        )
+        self.flecha_proximas = MDIcon(icon="chevron-up", pos_hint={"center_y": 0.5})
+        plegar.add_widget(self.flecha_proximas)
         titulo_proximas = self.titulo("Próximas reservas")
         titulo_proximas.pos_hint = {"center_y": 0.5}
-        fila_proximas.add_widget(titulo_proximas)
+        plegar.add_widget(titulo_proximas)
+        fila_proximas.add_widget(plegar)
         self.ver_reservas = boton_enlace("Ver reservas", lambda *_: self.navegar("reservas"))
         self.ver_reservas.pos_hint = {"center_y": 0.5}
         fila_proximas.add_widget(self.ver_reservas)
-        contenido.add_widget(fila_proximas)
         self.proximas = MDBoxLayout(orientation="vertical", adaptive_height=True, spacing=dp(8))
-        contenido.add_widget(self.proximas)
+        self.espacio_proximas = MDBoxLayout(orientation="vertical", adaptive_height=True, spacing=dp(8))
+        self.espacio_proximas.add_widget(fila_proximas)
+        contenido.add_widget(self.espacio_proximas)
+        self.mostrar_seccion_proximas(not MDApp.get_running_app().preferencias.obtener("proximas_minimizadas"))
 
         contenido.add_widget(self.titulo("Accesos rápidos"))
         accesos = MDGridLayout(cols=2, adaptive_height=True, spacing=dp(8))
@@ -145,6 +160,27 @@ class InicioScreen(MDScreen):
     def habilitar_accesos_reservas(self, habilitados):
         self.ver_reservas.disabled = self.acceso_reservas.disabled = self.verificar_acceso.disabled = not habilitados
 
+    def mostrar_seccion_proximas(self, visible):
+        if visible and self.proximas.parent is None:
+            self.espacio_proximas.add_widget(self.proximas)
+        elif not visible and self.proximas.parent is not None:
+            self.espacio_proximas.remove_widget(self.proximas)
+        self.flecha_proximas.icon = "chevron-up" if visible else "chevron-down"
+
+    def alternar_proximas(self, *args):
+        visible = self.proximas.parent is None
+        self.mostrar_seccion_proximas(visible)
+        MDApp.get_running_app().preferencias.guardar("proximas_minimizadas", not visible)
+
+    def abrir_indicador(self, campo, id_establecimiento):
+        app = MDApp.get_running_app()
+        if self.manager.current != self.name or not puede_administrar_reservas(
+            app.establecimiento_actual, id_establecimiento
+        ):
+            return
+        self.manager.get_screen("reservas").preparar_filtros(self.FILTROS[campo])
+        self.manager.current = "reservas"
+
     @staticmethod
     def consultar_proximas(sesion, id_establecimiento):
         return obtener_reservas(sesion, id_establecimiento, {
@@ -206,10 +242,12 @@ class InicioScreen(MDScreen):
         if datos["id_establecimiento"] != id_establecimiento:
             raise ValueError
         indicadores = MDGridLayout(cols=3, adaptive_height=True, spacing=dp(8))
+        indicadores.bind(width=lambda grid, ancho: setattr(grid, "cols", 3 if ancho >= dp(270) else 2))
         for titulo, campo in self.CAMPOS.items():
-            tarjeta_indicador = MDBoxLayout(
+            tarjeta_indicador = TarjetaPulsable(
                 orientation="vertical", size_hint_y=None, height=dp(58),
                 padding=(dp(4), dp(4)), radius=[dp(12)], line_color=BORDE, md_bg_color=AZUL_SUAVE,
+                on_release=lambda _, clave=campo: self.abrir_indicador(clave, id_establecimiento),
             )
             tarjeta_indicador.add_widget(MDLabel(
                 text=str(datos[campo]), bold=True, halign="center", font_style="Headline", role="small",
@@ -245,8 +283,9 @@ class InicioScreen(MDScreen):
                         font_style="Body", role="medium", adaptive_height=True),
                 MDLabel(text=reserva["usuario"]["nombre"], font_style="Body", role="medium",
                         adaptive_height=True, theme_text_color="Custom", text_color=GRIS_ICONO),
-                boton_enlace("Ver detalle", lambda _, r=id_reserva: self.abrir_detalle(id_establecimiento, r)),
+                MDButtonText(text="Ver detalle", theme_text_color="Custom", text_color=AZUL),
                 color=BLANCO,
+                accion=lambda _, r=id_reserva: self.abrir_detalle(id_establecimiento, r),
             ))
         self.proximas.clear_widgets()
         for tarjeta_reserva in tarjetas:

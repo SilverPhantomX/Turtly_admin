@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from kivy.clock import Clock
 from kivy.metrics import dp
@@ -26,6 +26,7 @@ from views.componentes import (
 )
 from views.estilos import AZUL, BLANCO, BORDE, FONDO, GRIS_ICONO, GUINDA
 from views.formato_reservas import COLORES_ESTADO, fecha_reserva, zona_reserva
+from services.fechas import mostrar_fecha_hora
 from views.header import Header
 
 
@@ -220,7 +221,7 @@ class DetalleReservaScreen(MDScreen):
         if self.limite_cambios is None or self.limite_cambios <= ahora:
             return False
         if destino == "Cancelada":
-            return estado in ("Pendiente", "Confirmada") and not self.ingreso_registrado
+            return estado == "Confirmada" and not self.ingreso_registrado
         return estado == "Pendiente"
 
     def solicitar_cambio(self, estado):
@@ -391,14 +392,11 @@ class DetalleReservaScreen(MDScreen):
         self.ingreso_registrado = bool(reserva.get("fecha_ingreso"))
 
         def fecha(valor):
-            instante = fecha_reserva(valor, zona)
-            desfase = instante.strftime("%z")
-            return f"{instante:%d/%m/%Y  ·  %H:%M}  ·  UTC{desfase[:3]}:{desfase[3:]}"
+            return mostrar_fecha_hora(valor, zona, formato="%d/%m/%Y  ·  %H:%M")
 
         resumen = [
             self.fila("calendar-start", "Inicio", fecha(reserva["fecha_inicio"])),
             self.fila("calendar-end", "Término", fecha(reserva["fecha_termino"])),
-            self.fila("map-clock-outline", "Zona horaria", zona.key if zona else "Desfase recibido del servidor"),
             self.fila("account-group-outline", "Cantidad de personas", reserva["cantidad_personas"]),
             self.fila("cash", "Precio", f'{reserva["precio"]} {reserva["moneda"]}'),
         ]
@@ -451,6 +449,15 @@ class DetalleReservaScreen(MDScreen):
             encabezado.append(
                 boton_contorno("Cancelar reserva", GUINDA, lambda *_: self.solicitar_cambio("Cancelada"))
             )
+        inicio_acceso = None
+        if estado == "Confirmada" and reserva.get("codigo_acceso") and not self.ingreso_registrado and (
+            self.limite_cambios is not None and self.termino_reserva is not None and self.tiene_permiso_reserva()
+        ):
+            inicio_acceso = inicio.astimezone(timezone.utc) - timedelta(minutes=15)
+            if inicio_acceso <= ahora < self.termino_reserva:
+                encabezado.append(boton_contorno(
+                    "Verificar acceso", AZUL, lambda *_: setattr(self.manager, "current", "verificar_codigo"),
+                ))
         secciones = (
             tarjeta(*encabezado, *resumen, color=BLANCO),
             self.seccion("Cliente",
@@ -469,7 +476,8 @@ class DetalleReservaScreen(MDScreen):
         self.estado_reserva = estado
         self.hora_recarga = None
         if estado in ("Pendiente", "Confirmada") and self.tiene_permiso_reserva():
-            momentos = (self.limite_cambios, self.termino_reserva if estado == "Confirmada" else None)
+            momentos = (self.limite_cambios, inicio_acceso,
+                        self.termino_reserva if estado == "Confirmada" else None)
             self.hora_recarga = min((momento for momento in momentos if momento and momento > ahora), default=None)
             if self.hora_recarga is not None:
                 self.actualizar_al_cambiar_horario()

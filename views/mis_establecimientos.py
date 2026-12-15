@@ -18,6 +18,8 @@ from kivymd.uix.button import (
 from kivy.metrics import dp
 
 from services.tareas import ejecutar_tarea
+from services.imagen_service import obtener_imagenes
+from views.portada import Portada
 from services.establecimiento_service import (
     obtener_mis_establecimientos
 )
@@ -38,6 +40,7 @@ class MisEstablecimientosScreen(MDScreen):
         super().__init__(**kwargs)
 
         self.procesando = False
+        self.cerrando = False
         self.version_carga = 0
         self.membresias = []
 
@@ -106,6 +109,12 @@ class MisEstablecimientosScreen(MDScreen):
         header.add_widget(
             self.boton_actualizar
         )
+        self.boton_cerrar = MDIconButton(
+            icon="logout", theme_icon_color="Custom", icon_color=BLANCO,
+            size_hint=(None, None), size=(dp(48), dp(48)),
+            pos_hint={"center_y": 0.5}, on_release=self.cerrar_sesion,
+        )
+        header.add_widget(self.boton_cerrar)
 
         layout.add_widget(header)
 
@@ -293,9 +302,32 @@ class MisEstablecimientosScreen(MDScreen):
 
         return (
             version == self.version_carga
+            and not self.cerrando
             and self.manager.current
             == "mis_establecimientos"
         )
+
+    def cerrar_sesion(self, *args):
+        if self.cerrando:
+            return
+
+        def iniciar():
+            self.cerrando = self.boton_cerrar.disabled = True
+            self.version_carga += 1
+            self.actualizar_controles()
+
+        def terminar(exito):
+            recargar = self.procesando and not exito
+            self.cerrando = self.boton_cerrar.disabled = False
+            self.procesando = False
+            if exito:
+                self.membresias = []
+                self.lista.clear_widgets()
+            elif recargar:
+                self.cargar_establecimientos()
+            self.actualizar_controles()
+
+        MDApp.get_running_app().confirmar_cierre(iniciar, terminar)
 
     # =====================================
     # ACTUALIZAR
@@ -303,7 +335,7 @@ class MisEstablecimientosScreen(MDScreen):
 
     def actualizar(self, *args):
 
-        if self.procesando:
+        if self.procesando or self.cerrando:
             return
 
         self.cargar_establecimientos()
@@ -314,7 +346,7 @@ class MisEstablecimientosScreen(MDScreen):
 
     def cargar_establecimientos(self):
 
-        if self.procesando:
+        if self.procesando or self.cerrando:
             return
 
         self.version_carga += 1
@@ -446,28 +478,18 @@ class MisEstablecimientosScreen(MDScreen):
             spacing=dp(12)
         )
 
-        contenedor_icono = MDBoxLayout(
+        sesion = MDApp.get_running_app().sesion
+        id_establecimiento = establecimiento["id_establecimiento"]
+
+        def consultar_portada():
+            respuesta = obtener_imagenes(sesion, id_establecimiento)
+            return respuesta.json() if respuesta is not None and respuesta.ok else []
+
+        contenedor_icono = Portada(
             size_hint=(None, None),
             size=(dp(56), dp(56)),
-            radius=[dp(12)],
-            md_bg_color=FONDO_ICONO,
-            padding=dp(8),
+            tamano_icono=30, consultar=consultar_portada,
             pos_hint={"center_y": 0.5}
-        )
-
-        contenedor_icono.add_widget(
-            MDIcon(
-                icon="store-outline",
-                theme_font_size="Custom",
-                font_size="30sp",
-                theme_icon_color="Custom",
-                icon_color=AZUL,
-                halign="center",
-                pos_hint={
-                    "center_x": 0.5,
-                    "center_y": 0.5
-                }
-            )
         )
 
         fila_principal.add_widget(
@@ -607,7 +629,7 @@ class MisEstablecimientosScreen(MDScreen):
             theme_width="Custom",
             theme_height="Custom",
             size_hint=(1, None),
-            height=dp(42)
+            height=dp(48)
         )
 
         boton.bind(
@@ -679,7 +701,7 @@ class MisEstablecimientosScreen(MDScreen):
         membresia
     ):
 
-        if self.procesando:
+        if self.procesando or self.cerrando:
             return
 
         app = MDApp.get_running_app()
@@ -748,18 +770,10 @@ class MisEstablecimientosScreen(MDScreen):
     # =====================================
 
     def actualizar_controles(self):
-
-        self.boton_actualizar.disabled = (
-            self.procesando
-        )
-
-        self.boton_crear.disabled = (
-            self.procesando
-        )
-
-        self.boton_inactivos.disabled = (
-            self.procesando
-        )
+        bloqueado = self.procesando or self.cerrando
+        self.boton_actualizar.disabled = bloqueado
+        self.boton_crear.disabled = bloqueado
+        self.boton_inactivos.disabled = bloqueado
 
     # =====================================
     # NAVEGACIÓN
@@ -767,7 +781,7 @@ class MisEstablecimientosScreen(MDScreen):
 
     def abrir_crear_establecimiento(self, *args):
 
-        if self.procesando:
+        if self.procesando or self.cerrando:
             return
 
         self.manager.current = (
@@ -776,7 +790,7 @@ class MisEstablecimientosScreen(MDScreen):
 
     def abrir_inactivos(self, *args):
 
-        if self.procesando:
+        if self.procesando or self.cerrando:
             return
 
         self.manager.current = (

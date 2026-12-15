@@ -56,16 +56,17 @@ class CalendarioScreen(MDScreen):
         layout.add_widget(self.header)
 
         contenido = MDBoxLayout(orientation="vertical", padding=(dp(8), dp(4), dp(8), dp(4)), spacing=dp(4))
-        fechas = MDBoxLayout(size_hint_y=None, height=dp(44), spacing=dp(2))
+        fechas = MDBoxLayout(adaptive_height=True, spacing=dp(2))
         self.anterior = MDIconButton(icon="chevron-left", on_release=lambda *_: self.cambiar_dia(-1))
         self.siguiente = MDIconButton(icon="chevron-right", on_release=lambda *_: self.cambiar_dia(1))
         self.boton_fecha = boton_contorno("Fecha", AZUL, self.abrir_selector_fecha)
         self.fecha = self.boton_fecha.children[0]
         self.hoy = boton_enlace("Hoy", lambda *_: self.ir_a_fecha(None))
         for control in (self.anterior, self.boton_fecha, self.siguiente, self.hoy):
+            control.pos_hint = {"center_y": 0.5}
             fechas.add_widget(control)
         contenido.add_widget(fechas)
-        self.filtros = MDBoxLayout(size_hint_y=None, height=dp(42), spacing=dp(6))
+        self.filtros = MDBoxLayout(adaptive_height=True, spacing=dp(6))
         self.boton_recurso = boton_contorno("Recurso", AZUL, lambda boton: self.abrir_menu(boton, recurso=True))
         self.boton_servicio = boton_contorno("Servicios", AZUL, lambda boton: self.abrir_menu(boton, recurso=False))
         self.filtros.add_widget(self.boton_recurso)

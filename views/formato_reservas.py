@@ -1,7 +1,5 @@
-from datetime import datetime
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
 from kivy.utils import get_color_from_hex
+from services.fechas import fecha_local, zona_iana
 
 from views.estilos import GRIS_ICONO, GUINDA, VERDE
 
@@ -18,23 +16,20 @@ COLORES_ESTADO = {
 
 
 def zona_reserva(reserva):
-    try:
-        return ZoneInfo(reserva["establecimiento"]["zona_horaria"])
-    except ZoneInfoNotFoundError:
-        return None
+    return zona_iana((reserva.get("establecimiento") or {}).get("zona_horaria"))
 
 
 def fecha_reserva(valor, zona):
-    fecha = datetime.fromisoformat(valor.replace("Z", "+00:00"))
-    return fecha.astimezone(zona) if zona is not None else fecha
+    return fecha_local(valor, zona)
 
 
 def horario_reserva(reserva):
     zona = zona_reserva(reserva)
-    inicio = fecha_reserva(reserva["fecha_inicio"], zona)
-    termino = fecha_reserva(reserva["fecha_termino"], zona)
-    if zona is None or inicio.utcoffset() != termino.utcoffset():
-        return f"{inicio:%d/%m/%Y %H:%M %z} – {termino:%d/%m/%Y %H:%M %z}"
+    try:
+        inicio = fecha_reserva(reserva.get("fecha_inicio"), zona)
+        termino = fecha_reserva(reserva.get("fecha_termino"), zona)
+    except ValueError:
+        return "Horario no disponible"
     if inicio.date() != termino.date():
         return f"{inicio:%d/%m/%Y %H:%M} – {termino:%d/%m/%Y %H:%M}"
     return f"{inicio:%d/%m/%Y}  ·  {inicio:%H:%M} – {termino:%H:%M}"

@@ -14,7 +14,7 @@ icon.filename = assets/logo.png
 presplash.filename = assets/logo.png
 
 requirements = python3==3.14.2,hostpython3==3.14.2,kivy==2.3.2,kivymd==2.0.0,pillow,materialyoucolor==3.0.3,materialshapes==0.3,pycairo,asyncgui==0.6.3,asynckivy==0.6.4,exceptiongroup,requests==2.34.2,certifi,charset-normalizer,idna,urllib3,tzdata==2026.6,android,pyjnius
-orientation = portrait
+orientation = all
 fullscreen = 0
 android.permissions = INTERNET,ACCESS_NETWORK_STATE
 android.api = 35
