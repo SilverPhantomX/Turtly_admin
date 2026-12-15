@@ -1,5 +1,8 @@
 # Entorno virtual
 .venv/
+analytics_events.json
+analytics_events.lock
+/data/*.tmp
 venv/
 env/
 

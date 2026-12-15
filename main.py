@@ -23,7 +23,6 @@ from kivy.properties import NumericProperty
 from views.crear_establecimiento import CrearEstablecimientoScreen
 from views.inicio import InicioScreen
 from views.detalle_reserva import DetalleReservaScreen
-from views.diagnostico import DiagnosticoScreen
 from views.reservas import ReservasScreen
 from views.calendario import CalendarioScreen
 from views.verificar_codigo import VerificarCodigoScreen
@@ -32,7 +31,6 @@ from views.personal import PersonalScreen
 from views.notificaciones import NotificacionesScreen
 from views.avisos_app import AvisosApp
 from services.analytics_service import AnaliticaLocal
-from services.diagnostico_service import Diagnostico
 from services.logging_seguro import cerrar_logging, configurar_logging
 from services.persistencia_local import PreferenciasLocales
 from services.remote_config import ConfiguracionRemota
@@ -85,8 +83,7 @@ class TurtlyAdminApp(MDApp):
         self.sesion = SesionOffline(self.user_data_dir, admin=True)
         self.conexion = ControlConexion(self)
         self.cerrando_sesion = False
-        self.analitica = AnaliticaLocal(self.user_data_dir, "admin")
-        self.diagnostico = Diagnostico(self.user_data_dir, self.analitica)
+        self.analitica = AnaliticaLocal(self.user_data_dir, "admin", proyecto=Path(__file__).resolve().parent)
         self.configuracion_remota = ConfiguracionRemota(
             self.user_data_dir, Path(__file__).with_name("data") / "remote_config.json", "admin",
         )
@@ -131,7 +128,6 @@ class TurtlyAdminApp(MDApp):
         sm.add_widget(CrearEstablecimientoScreen(name="crear_establecimiento"))
         
         sm.add_widget(PerfilScreen(name="perfil"))
-        sm.add_widget(DiagnosticoScreen(name="diagnostico"))
         sm.add_widget(RecursosScreen(name="recursos"))
         sm.add_widget(FormularioRecursoScreen(name="formulario_recurso"))
         sm.add_widget(ServiciosScreen(name="servicios"))

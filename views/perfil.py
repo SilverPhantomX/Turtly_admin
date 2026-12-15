@@ -10,7 +10,6 @@ from kivy.metrics import dp
 
 from views.header import Header
 from views.barra_navegacion import BarraNavegacion
-from views.componentes import boton_enlace
 from services.fechas import mostrar_fecha_hora
 
 
@@ -91,7 +90,6 @@ class PerfilScreen(MDScreen):
         )
 
         contenido.add_widget(self.boton_cambiar)
-        contenido.add_widget(boton_enlace("Diagnóstico", self.abrir_diagnostico))
 
         # Cerrar sesión
         self.boton_cerrar = MDButton(
@@ -116,10 +114,6 @@ class PerfilScreen(MDScreen):
         )
 
         self.add_widget(layout)
-
-    def abrir_diagnostico(self, *args):
-        if MDApp.get_running_app().sesion.esta_activa():
-            self.manager.current = "diagnostico"
 
     def crear_titulo(self, texto):
 

@@ -95,7 +95,8 @@ class OfflineTest(unittest.TestCase):
         self.addCleanup(setattr, App, "_running_app", App.get_running_app())
         app = TurtlyAdminApp()
         app._user_data_dir = str(self.raiz)
-        app.root = app.build()
+        with patch("services.analytics_service.platform", "linux"):
+            app.root = app.build()
         self.addCleanup(cerrar_logging)
         self.error = ConnectionError()
         errores = app.sesion.restaurar()
@@ -106,6 +107,22 @@ class OfflineTest(unittest.TestCase):
         self.assertEqual(app.root.current, "mis_establecimientos")
         self.assertIsNotNone(app.franja_offline.parent)
         self.assertFalse(app.sesion.esta_activa())
+        self.assertFalse(app.root.has_screen("diagnostico"))
+
+        app.analitica.iniciar_sesion()
+        anteriores = app.analitica.consultar_eventos()
+        app.root.current = "perfil"
+        perfil = app.root.current_screen
+        perfil.cambiar_establecimiento()
+        self.assertEqual(app.root.current, "mis_establecimientos")
+        with (
+            patch("main.ejecutar_tarea", side_effect=ejecutar),
+            patch("main.mostrar_dialogo", side_effect=lambda _, __, botones: botones[-1][1]()),
+        ):
+            perfil.cerrar_sesion()
+        self.assertEqual(app.root.current, "login")
+        self.assertEqual(app.analitica.consultar_eventos(), anteriores)
+        app.analitica.cerrar()
 
     def test_reservas_guardadas_sin_duplicados_y_con_filtro_en_zona_local(self):
         from services.lecturas_offline import consulta
