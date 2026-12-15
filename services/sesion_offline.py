@@ -186,7 +186,7 @@ class SesionOffline(Sesion):
                 if anterior.get("huella") == self._huella():
                     self.identidad = anterior.get("cuenta")
             if type(self.identidad) is int:
-                for nombre in ("consultas.json", "seleccion.json"):
+                for nombre in ("consultas.json", "seleccion.json", "portadas.json"):
                     archivo = self.archivo_cuenta(nombre).archivo
                     if archivo.ruta.exists():
                         from services.persistencia_local import bloquear_archivo
@@ -204,6 +204,23 @@ class SesionOffline(Sesion):
 
     def get(self, endpoint, **kwargs):
         with self._lock:
+            if self.acceso_local():
+                from services.lecturas_offline import consulta, faltante
+                if endpoint == "/auth/perfil":
+                    from services.lecturas_offline import respuesta_local
+                    return respuesta_local(self.perfil_local or {})
+                copias = self.consultar_copias()
+                sitio = re.match(r"/establecimientos/(\d+)/", endpoint)
+                zona = None
+                if sitio:
+                    membresias = next((r["datos"] for r in copias if r["ruta"] == "/auth/mis-establecimientos"), [])
+                    establecimiento = next((m["establecimiento"] for m in membresias if m.get("activo", True)
+                                           and m.get("establecimiento", {}).get("activo", True)
+                                           and m.get("establecimiento", {}).get("id_establecimiento") == int(sitio[1])), None)
+                    if not establecimiento:
+                        return faltante()
+                    zona = establecimiento.get("zona_horaria")
+                return consulta(copias, endpoint, kwargs.get("params") or {}, zona)
             respuesta = super().get(endpoint, **kwargs)
             if respuesta is not None and self.identidad is not None:
                 if endpoint == "/auth/perfil" and respuesta.status_code == 200:
@@ -214,7 +231,7 @@ class SesionOffline(Sesion):
     def _registrar_consulta(self, endpoint, parametros, respuesta):
         sitio = re.fullmatch(r"/establecimientos/([1-9][0-9]*)/(.+)", endpoint)
         if self.admin:
-            if endpoint not in {"/auth/mis-establecimientos", "/notificaciones", "/notificaciones/resumen"}:
+            if endpoint not in {"/auth/mis-establecimientos", "/notificaciones", "/notificaciones/resumen", "/categorias"}:
                 if not sitio or not any(sitio[2] == r or sitio[2].startswith(r + "/") for r in RUTAS_ADMIN):
                     return
         elif not endpoint.startswith("/reservas/mis-reservas"):
@@ -236,6 +253,14 @@ class SesionOffline(Sesion):
                             return {m["establecimiento"]["id_establecimiento"]: m.get("rol")
                                     for m in filas if m.get("activo", True)}
                         anterior, actual = roles(previo), roles(valor)
+                        if anterior.keys() - actual.keys():
+                            permitidos = set(map(str, actual))
+                            try:
+                                self.archivo_cuenta("portadas.json").actualizar(
+                                    lambda portadas: {k: v for k, v in portadas.items() if k in permitidos}
+                                )
+                            except (ValueError, OSError):
+                                logger.warning("No se pudo actualizar el almacenamiento de portadas")
                         for k, registro in tuple(datos.items()):
                             est = re.match(r"/establecimientos/([0-9]+)/", registro.get("ruta", ""))
                             if est and anterior.get(int(est[1])) != actual.get(int(est[1])):

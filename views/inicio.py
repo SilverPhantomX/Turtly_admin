@@ -158,7 +158,9 @@ class InicioScreen(MDScreen):
         self.cargar_seccion(self.proximas, self.consultar_proximas, self.mostrar_proximas)
 
     def habilitar_accesos_reservas(self, habilitados):
-        self.ver_reservas.disabled = self.acceso_reservas.disabled = self.verificar_acceso.disabled = not habilitados
+        offline = getattr(MDApp.get_running_app().sesion, "acceso_local", lambda: False)()
+        self.ver_reservas.disabled = self.acceso_reservas.disabled = not habilitados
+        self.verificar_acceso.disabled = not habilitados or offline
 
     def mostrar_seccion_proximas(self, visible):
         if visible and self.proximas.parent is None:
@@ -217,6 +219,8 @@ class InicioScreen(MDScreen):
             if error is None and codigo == 200:
                 try:
                     mostrar(respuesta.json(), id_establecimiento)
+                    if respuesta.headers.get("X-Turtly-Cache") and seccion is self.proximas:
+                        seccion.add_widget(MDLabel(text="Próximas reservas guardadas · Datos parciales", adaptive_height=True))
                     return
                 except (AttributeError, KeyError, TypeError, ValueError):
                     error = "El servidor devolvió una respuesta inválida."
@@ -227,6 +231,9 @@ class InicioScreen(MDScreen):
                 self.mostrar_mensaje(seccion, mensaje, error=True)
                 return
 
+            if respuesta is not None and respuesta.headers.get("X-Turtly-Cache"):
+                self.mostrar_mensaje(seccion, "No hay información guardada para esta sección.")
+                return
             self.mostrar_mensaje(seccion, error or "No se pudieron cargar los datos.", error=True)
             seccion.add_widget(boton_enlace(
                 "Reintentar", lambda *_: self.cargar_seccion(seccion, consultar, mostrar),
@@ -250,7 +257,7 @@ class InicioScreen(MDScreen):
                 on_release=lambda _, clave=campo: self.abrir_indicador(clave, id_establecimiento),
             )
             tarjeta_indicador.add_widget(MDLabel(
-                text=str(datos[campo]), bold=True, halign="center", font_style="Headline", role="small",
+                text=str(datos.get(campo, "—")), bold=True, halign="center", font_style="Headline", role="small",
             ))
             tarjeta_indicador.add_widget(MDLabel(
                 text=titulo, halign="center", font_style="Label", role="medium", adaptive_height=True,
@@ -281,7 +288,7 @@ class InicioScreen(MDScreen):
                         adaptive_height=True),
                 MDLabel(text=f'{reserva["servicio"]["nombre"]}  ·  {reserva["recurso"]["nombre"]}',
                         font_style="Body", role="medium", adaptive_height=True),
-                MDLabel(text=reserva["usuario"]["nombre"], font_style="Body", role="medium",
+                MDLabel(text=reserva.get("usuario", {}).get("nombre", ""), font_style="Body", role="medium",
                         adaptive_height=True, theme_text_color="Custom", text_color=GRIS_ICONO),
                 MDButtonText(text="Ver detalle", theme_text_color="Custom", text_color=AZUL),
                 color=BLANCO,

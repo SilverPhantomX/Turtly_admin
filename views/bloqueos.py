@@ -1,5 +1,6 @@
 from views.estilos import AZUL, BLANCO, FONDO, AZUL_SUAVE, BORDE, LOGO_BLANCO
 from datetime import datetime, timezone
+from services.lecturas_offline import mensaje_copia
 from services.fechas import mostrar_fecha_hora
 
 from kivymd.app import MDApp
@@ -284,6 +285,8 @@ class BloqueosScreen(MDScreen):
     # =====================================
 
     def puede_editar(self):
+        if getattr(MDApp.get_running_app().sesion, "acceso_local", lambda: False)():
+            return False
 
         return self.rol in (
             "propietario",
@@ -411,7 +414,7 @@ class BloqueosScreen(MDScreen):
         ):
 
             self.error_carga(
-                "No se pudieron cargar los bloqueos.",
+                mensaje_copia(bloqueos if bloqueos is not None and not bloqueos.ok else recursos, "No se pudieron cargar los bloqueos."),
                 version
             )
             return

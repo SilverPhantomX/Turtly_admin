@@ -15,6 +15,7 @@ from kivymd.uix.scrollview import MDScrollView
 from kivymd.uix.textfield import MDTextField, MDTextFieldHintText, MDTextFieldMaxLengthText
 from requests.exceptions import RequestException
 
+from services.lecturas_offline import SIN_COPIA
 from services.reserva_service import (
     cambiar_estado_reserva, cancelar_reserva, obtener_reserva, puede_administrar_reservas,
 )
@@ -171,7 +172,7 @@ class DetalleReservaScreen(MDScreen):
                 404: "La reserva ya no está disponible en este establecimiento.",
             }
             self.mostrar_mensaje(
-                mensajes.get(estado, "No se pudo cargar el detalle."),
+                SIN_COPIA if estado == 503 and app.sin_conexion() else mensajes.get(estado, "No se pudo cargar el detalle."),
                 reintentar=estado not in (401, 403, 404),
                 aviso=aviso,
             )
@@ -208,6 +209,8 @@ class DetalleReservaScreen(MDScreen):
         )
 
     def puede_gestionar(self, estado, destino):
+        if getattr(MDApp.get_running_app().sesion, "acceso_local", lambda: False)():
+            return False
         if destino not in ACCIONES_RESERVA or not self.tiene_permiso_reserva():
             return False
         ahora = datetime.now(timezone.utc)
@@ -375,7 +378,7 @@ class DetalleReservaScreen(MDScreen):
 
     def mostrar_detalle(self, reserva, aviso=None):
         establecimiento = reserva["establecimiento"]
-        usuario = reserva["usuario"]
+        usuario = reserva.get("usuario") or {}
         servicio = reserva["servicio"]
         recurso = reserva["recurso"]
         estado = reserva["estado"]
@@ -461,8 +464,8 @@ class DetalleReservaScreen(MDScreen):
         secciones = (
             tarjeta(*encabezado, *resumen, color=BLANCO),
             self.seccion("Cliente",
-                         self.fila("account-outline", "Nombre", usuario["nombre"]),
-                         self.fila("email-outline", "Correo", usuario["correo"])),
+                         self.fila("account-outline", "Nombre", usuario.get("nombre", "Dato privado")),
+                         self.fila("email-outline", "Correo", usuario.get("correo", "—"))),
             self.seccion("Servicio y recurso", *lugar),
             self.seccion("Motivo y observaciones",
                          self.fila("text-box-outline", "Motivo", reserva.get("motivo") or "Sin motivo indicado"),

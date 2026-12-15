@@ -161,7 +161,8 @@ class ReservasScreen(MDScreen):
         self.header.cambiar_titulo(establecimiento["nombre"])
         id_establecimiento = establecimiento["id_establecimiento"]
         sin_permiso = not puede_administrar_reservas(membresia, id_establecimiento)
-        self.boton_verificar_codigo.disabled = self.boton_calendario.disabled = sin_permiso
+        self.boton_calendario.disabled = sin_permiso
+        self.boton_verificar_codigo.disabled = sin_permiso or getattr(app.sesion, "acceso_local", lambda: False)()
         filtros_entrada, self.filtros_entrada = self.filtros_entrada, None
         cambio_establecimiento = id_establecimiento != self.id_establecimiento
         if cambio_establecimiento:
@@ -394,6 +395,8 @@ class ReservasScreen(MDScreen):
                     return None, "La sesión no está activa.", True
                 if respuesta.status_code == 403:
                     return None, "No tienes acceso a las reservas de este establecimiento.", True
+                if respuesta.headers.get("X-Turtly-Cache") and respuesta.status_code != 200:
+                    return None, "No hay información guardada para esta sección."
                 if respuesta.status_code in (409, 422):
                     detalle = respuesta.json().get("detail")
                     if isinstance(detalle, str):
@@ -418,7 +421,8 @@ class ReservasScreen(MDScreen):
             if datos is not None:
                 membresia = MDApp.get_running_app().establecimiento_actual
                 sin_permiso = not puede_administrar_reservas(membresia, id_establecimiento)
-                self.boton_verificar_codigo.disabled = self.boton_calendario.disabled = sin_permiso
+                self.boton_calendario.disabled = sin_permiso
+                self.boton_verificar_codigo.disabled = sin_permiso or getattr(sesion, "acceso_local", lambda: False)()
                 self.hay_siguiente = len(datos) > TAMANO_PAGINA
                 self.reservas = datos[:TAMANO_PAGINA]
             self.actualizar_controles()
@@ -436,7 +440,8 @@ class ReservasScreen(MDScreen):
         self.buscador.disabled = self.cargando or not self.reservas
         self.anterior.disabled = self.cargando or self.desplazamiento == 0
         self.siguiente.disabled = self.cargando or not self.hay_siguiente
-        self.pagina.text = f"Página {self.desplazamiento // TAMANO_PAGINA + 1}"
+        offline = getattr(MDApp.get_running_app().sesion, "acceso_local", lambda: False)()
+        self.pagina.text = f"Página {self.desplazamiento // TAMANO_PAGINA + 1}" + (" · Parcial" if offline else "")
 
     def mostrar_reservas(self, *args):
         self.lista.clear_widgets()
@@ -456,7 +461,7 @@ class ReservasScreen(MDScreen):
             busqueda = self.buscador.text.strip().casefold()
             for reserva in self.reservas:
                 campos = (
-                    f'#{reserva["id_reserva"]}', reserva["usuario"]["nombre"],
+                    f'#{reserva["id_reserva"]}', reserva.get("usuario", {}).get("nombre", ""),
                     reserva["servicio"]["nombre"], reserva["recurso"]["nombre"], reserva["estado"],
                 )
                 if any(busqueda in campo.casefold() for campo in campos):
@@ -476,7 +481,7 @@ class ReservasScreen(MDScreen):
         personas = f'{cantidad} {"persona" if cantidad == 1 else "personas"}'
         return tarjeta(
             encabezado,
-            MDLabel(text=reserva["usuario"]["nombre"], bold=True, adaptive_height=True),
+            MDLabel(text=reserva.get("usuario", {}).get("nombre", ""), bold=True, adaptive_height=True),
             MDLabel(text=f'{reserva["servicio"]["nombre"]}  ·  {reserva["recurso"]["nombre"]}',
                     adaptive_height=True, font_style="Body", role="medium"),
             MDLabel(text=f"{horario_reserva(reserva)}\n{personas}",

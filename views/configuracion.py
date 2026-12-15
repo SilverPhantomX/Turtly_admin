@@ -19,6 +19,7 @@ from kivymd.uix.selectioncontrol import MDSwitch
 from kivy.metrics import dp
 
 from views.componentes import mostrar_dialogo
+from services.lecturas_offline import mensaje_copia
 from services.tareas import ejecutar_tarea
 
 from services.configuracion_service import (
@@ -536,6 +537,8 @@ class ConfiguracionScreen(MDScreen):
     # =====================================
 
     def puede_editar(self):
+        if getattr(MDApp.get_running_app().sesion, "acceso_local", lambda: False)():
+            return False
 
         app = MDApp.get_running_app()
 
@@ -648,7 +651,7 @@ class ConfiguracionScreen(MDScreen):
         ):
 
             self.error_carga(
-                "No se pudo cargar la configuración.",
+                mensaje_copia(respuesta, "No se pudo cargar la configuración."),
                 version
             )
             return

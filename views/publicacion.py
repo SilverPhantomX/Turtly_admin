@@ -26,6 +26,7 @@ from kivymd.uix.dialog import (
 from views.barra_navegacion import BarraNavegacion
 from views.componentes import mostrar_dialogo
 
+from services.lecturas_offline import mensaje_copia
 from services.tareas import ejecutar_tarea
 
 from services.establecimiento_service import (
@@ -366,6 +367,8 @@ class PublicacionScreen(MDScreen):
     # =====================================
 
     def puede_editar(self):
+        if getattr(MDApp.get_running_app().sesion, "acceso_local", lambda: False)():
+            return False
 
         return self.rol in (
             "propietario",
@@ -513,7 +516,7 @@ class PublicacionScreen(MDScreen):
         ):
 
             self.error_carga(
-                "No se pudieron consultar los requisitos.",
+                mensaje_copia(respuesta, "No se pudieron consultar los requisitos."),
                 version
             )
             return

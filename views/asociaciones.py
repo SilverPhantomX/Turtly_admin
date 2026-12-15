@@ -27,6 +27,7 @@ from kivy.clock import Clock
 
 from views.barra_navegacion import BarraNavegacion
 from views.componentes import mostrar_dialogo
+from services.lecturas_offline import mensaje_copia
 from services.tareas import ejecutar_tarea
 
 from services.asociacion_service import (
@@ -244,6 +245,8 @@ class AsociacionesScreen(MDScreen):
     # NAVEGACIÓN Y PERMISOS
 
     def puede_editar(self):
+        if getattr(MDApp.get_running_app().sesion, "acceso_local", lambda: False)():
+            return False
 
         return self.rol in (
             "propietario",
@@ -361,7 +364,7 @@ class AsociacionesScreen(MDScreen):
         if respuesta.status_code != 200:
 
             self.error_asociaciones(
-                "No se pudieron cargar las asociaciones.",
+                mensaje_copia(respuesta, "No se pudieron cargar las asociaciones."),
                 version
             )
             return

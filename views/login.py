@@ -87,14 +87,38 @@ class LoginScreen(MDScreen):
         self.campo_correo = campo_texto("Correo", "email-outline")
         self.campo_contrasena = campo_texto("Contraseña", "lock-outline", password=True)
 
+        registro = boton_enlace("Regístrate", lambda x: setattr(self.manager, 'current', 'registro'))
         self.add_widget(formulario_acceso("Iniciar sesión", [
             self.campo_correo,
             self.campo_contrasena,
             boton_principal("Ingresar", self.iniciar_sesion, icono="login"),
             MDLabel(text="¿No tienes cuenta?", halign="center", adaptive_height=True,
                     theme_text_color="Custom", text_color=GRIS_TEXTO),
-            boton_enlace("Regístrate", lambda x: setattr(self.manager, 'current', 'registro')),
+            registro,
         ]))
+        self.caja_acceso = registro.parent
+        self.guardados = boton_enlace("Ver establecimientos guardados", self.abrir_guardados)
+
+    def on_pre_enter(self, *_):
+        app = MDApp.get_running_app()
+        sesion = app.sesion
+        if self.guardados.parent:
+            self.caja_acceso.remove_widget(self.guardados)
+        if not getattr(sesion, "acceso_local", lambda: False)():
+            return
+        def leer():
+            respuesta = sesion.get("/auth/mis-establecimientos")
+            return bool(respuesta is not None and respuesta.ok and respuesta.json())
+        def mostrar(hay):
+            if hay and self.manager.current == self.name and app.sesion is sesion and sesion.acceso_local():
+                if not self.guardados.parent:
+                    self.caja_acceso.add_widget(self.guardados)
+        ejecutar_tarea(leer, mostrar, lambda _: None)
+
+    def abrir_guardados(self, *_):
+        app = MDApp.get_running_app()
+        if getattr(app.sesion, "acceso_local", lambda: False)() and self.guardados.parent:
+            app.root.current = "mis_establecimientos"
 
     def iniciar_sesion(self, *args):
 

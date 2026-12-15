@@ -19,7 +19,8 @@ from kivy.metrics import dp
 
 from services.tareas import ejecutar_tarea
 from services.imagen_service import obtener_imagenes
-from views.portada import Portada
+from services.portadas_offline import portada_guardada
+from views.portada import Portada, url_portada
 from services.establecimiento_service import (
     obtener_mis_establecimientos
 )
@@ -415,7 +416,8 @@ class MisEstablecimientosScreen(MDScreen):
         if respuesta.status_code != 200:
 
             self.mostrar_error(
-                "No se pudieron obtener los establecimientos."
+                "No hay establecimientos guardados." if respuesta.headers.get("X-Turtly-Cache")
+                else "No se pudieron obtener los establecimientos."
             )
 
             return
@@ -481,14 +483,14 @@ class MisEstablecimientosScreen(MDScreen):
         sesion = MDApp.get_running_app().sesion
         id_establecimiento = establecimiento["id_establecimiento"]
 
-        def consultar_portada():
+        def consultar_url():
             respuesta = obtener_imagenes(sesion, id_establecimiento)
-            return respuesta.json() if respuesta is not None and respuesta.ok else []
+            return url_portada(respuesta.json()) if respuesta is not None and respuesta.ok else None
 
         contenedor_icono = Portada(
             size_hint=(None, None),
             size=(dp(56), dp(56)),
-            tamano_icono=30, consultar=consultar_portada,
+            tamano_icono=30, consultar=lambda: portada_guardada(sesion, id_establecimiento, consultar_url),
             pos_hint={"center_y": 0.5}
         )
 
@@ -776,9 +778,9 @@ class MisEstablecimientosScreen(MDScreen):
 
     def actualizar_controles(self):
         bloqueado = self.procesando or self.cerrando
+        offline = getattr(MDApp.get_running_app().sesion, "acceso_local", lambda: False)()
         self.boton_actualizar.disabled = bloqueado
-        self.boton_crear.disabled = bloqueado
-        self.boton_inactivos.disabled = bloqueado
+        self.boton_crear.disabled = self.boton_inactivos.disabled = bloqueado or offline
 
     # =====================================
     # NAVEGACIÓN

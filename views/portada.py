@@ -1,7 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 from urllib.parse import urlsplit
 
 from kivy.clock import Clock
+from kivy.core.image import Image as CoreImage
 from kivy.loader import Loader
 from kivy.metrics import dp
 from kivy.uix.image import Image
@@ -48,7 +50,8 @@ class Portada(MDAnchorLayout):
     def _solicitar(self, consultar):
         def leer():
             try:
-                return url_portada(consultar())
+                datos = consultar()
+                return url_portada(datos) if isinstance(datos, list) else datos
             except Exception as error:
                 registrar_error_tarea(error)
                 return None
@@ -60,6 +63,15 @@ class Portada(MDAnchorLayout):
 
     def mostrar(self, url):
         if not url:
+            return
+        if isinstance(url, bytes):
+            try:
+                textura = CoreImage(BytesIO(url), ext="jpg").texture
+            except (ValueError, OSError, TypeError):
+                return
+            if textura:
+                self.add_widget(Image(texture=textura, fit_mode="cover"))
+                self.marcador.opacity = 0
             return
         portada = Loader.image(url)
         if portada.loaded:

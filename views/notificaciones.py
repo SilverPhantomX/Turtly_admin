@@ -1,3 +1,4 @@
+from services.lecturas_offline import SIN_COPIA
 from services.fechas import mostrar_fecha_hora
 
 from kivy.metrics import dp
@@ -75,7 +76,8 @@ class NotificacionesScreen(MDScreen):
 
     def volver(self, *_):
         app = MDApp.get_running_app()
-        self.manager.current = self.origen if app.sesion.esta_activa() else "login"
+        offline = getattr(app.sesion, "acceso_local", lambda: False)()
+        self.manager.current = self.origen if app.sesion.esta_activa() or offline else "login"
 
     def operar(self, tarea, completar):
         if self.ocupado or self.manager.current != self.name:
@@ -96,7 +98,8 @@ class NotificacionesScreen(MDScreen):
                     403: "Ya no tienes acceso a ese establecimiento.",
                     404: "El aviso o la reserva ya no está disponible.",
                 }
-                return None, mensajes.get(codigo, "No se pudieron cargar las notificaciones.")
+                return None, (SIN_COPIA if codigo == 503 and sesion.acceso_local()
+                              else mensajes.get(codigo, "No se pudieron cargar las notificaciones."))
             except RequestException:
                 return None, "No se pudo conectar con el servidor."
 
@@ -137,6 +140,8 @@ class NotificacionesScreen(MDScreen):
         self.operar(lambda sesion: obtener_notificaciones(sesion, TAMANO_PAGINA + 1, antes_de), completar)
 
     def marcar(self, id_notificacion=None):
+        if not MDApp.get_running_app().sesion.esta_activa():
+            return
         def tarea(sesion):
             marcar_leidas(sesion, id_notificacion)
             return obtener_notificaciones(sesion, TAMANO_PAGINA + 1)
@@ -158,7 +163,7 @@ class NotificacionesScreen(MDScreen):
             membresia = next(
                 (m for m in respuesta.json() if puede_administrar_reservas(m, id_establecimiento)), None,
             )
-            if membresia is not None and aviso["fecha_lectura"] is None:
+            if membresia is not None and aviso["fecha_lectura"] is None and sesion.esta_activa():
                 marcar_leidas(sesion, aviso["id_notificacion"])
             return membresia
 
@@ -196,7 +201,7 @@ class NotificacionesScreen(MDScreen):
                         theme_text_color="Custom", text_color=GRIS_ICONO),
                 color=AZUL_SUAVE if sin_leer else BLANCO,
             )
-            if sin_leer:
+            if sin_leer and app.sesion.esta_activa():
                 boton = boton_enlace("Marcar como leída", lambda _, n=aviso: self.marcar(n["id_notificacion"]))
                 boton.disabled = self.ocupado
                 panel.add_widget(boton)
@@ -210,4 +215,4 @@ class NotificacionesScreen(MDScreen):
 
     def actualizar_lectura(self, _, cantidad):
         sin_leer = cantidad or any(n["fecha_lectura"] is None for n in self.items)
-        self.leer_todas.disabled = self.ocupado or not sin_leer
+        self.leer_todas.disabled = self.ocupado or not sin_leer or not MDApp.get_running_app().sesion.esta_activa()

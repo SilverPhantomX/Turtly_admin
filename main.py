@@ -14,7 +14,8 @@ from views.estilos import AZUL, FONDO, LOGO
 from kivy.utils import platform
 from kivy.core.window import Window
 from kivymd.uix.screenmanager import MDScreenManager
-from kivymd.uix.label import MDLabel
+from kivymd.uix.label import MDLabel, MDIcon
+from kivy.metrics import dp
 from kivymd.uix.screen import MDScreen
 from kivy.uix.screenmanager import NoTransition
 from kivy.clock import Clock
@@ -37,7 +38,6 @@ from services.persistencia_local import PreferenciasLocales
 from services.remote_config import ConfiguracionRemota
 from services.sesion_offline import SesionOffline
 from services.control_conexion import ControlConexion
-from views.panel_offline import PanelOffline
 from services.tareas import ejecutar_tarea
 from views.perfil import PerfilScreen
 from views.login import LoginScreen
@@ -148,10 +148,13 @@ class TurtlyAdminApp(MDApp):
         sm.add_widget(FormularioImagenScreen(name="formulario_imagen"))
         sm.add_widget(PublicacionScreen(name="publicacion"))
         sm.add_widget(EstablecimientosInactivosScreen(name="establecimientos_inactivos"))
-        sm.add_widget(PanelOffline(name="offline"))
+        self.franja_offline = MDBoxLayout(size_hint_y=None, height=dp(25), padding=(dp(12), 0), spacing=dp(6))
+        self.franja_offline.add_widget(MDIcon(icon="wifi-off", pos_hint={"center_y": 0.5}))
+        self.franja_offline.add_widget(MDLabel(text="Sin conexión · Solo lectura", pos_hint={"center_y": 0.5}))
 
         sm.current = "carga"
         sm.bind(current=self.avisos.cambiar_pantalla)
+        sm.bind(current=lambda *_: self.mostrar_franja_offline(sm))
 
         return sm
 
@@ -216,7 +219,7 @@ class TurtlyAdminApp(MDApp):
         return False
 
     def abrir_notificaciones(self):
-        if not self.cerrando_sesion and self.sesion.esta_activa() and self.root.current != "notificaciones":
+        if not self.cerrando_sesion and (self.sesion.esta_activa() or self.sin_conexion()) and self.root.current != "notificaciones":
             pantalla = self.root.get_screen("notificaciones")
             pantalla.origen = self.root.current
             self.root.current = pantalla.name
@@ -257,9 +260,9 @@ class TurtlyAdminApp(MDApp):
         )
 
     def resultado_restauracion(self, errores):
-        if getattr(self.sesion, "acceso_local", lambda: False)():
+        if self.sin_conexion():
             self.analitica.registrar("modo_offline_activado")
-            self.root.current = "offline"
+            self.abrir_establecimiento_local()
         elif errores:
             self.root.current = "login"
         else:
@@ -268,16 +271,59 @@ class TurtlyAdminApp(MDApp):
     def revisar_conexion(self, forzar=False):
         self.conexion.revisar(forzar)
 
+    def sin_conexion(self):
+        return getattr(self.sesion, "acceso_local", lambda: False)()
+
+    def mostrar_franja_offline(self, gestor=None):
+        gestor = gestor or self.root
+        franja = self.franja_offline
+        if franja.parent:
+            franja.parent.remove_widget(franja)
+        if not self.sin_conexion() or gestor.current_screen is None:
+            return
+        contenedor = next((h for h in gestor.current_screen.children
+                           if isinstance(h, MDBoxLayout) and h.orientation == "vertical"), None)
+        if contenedor is not None:
+            contenedor.add_widget(franja, index=max(0, len(contenedor.children) - 1))
+
+    def abrir_establecimiento_local(self):
+        sesion = self.sesion
+        def leer():
+            guardado = sesion.establecimiento_guardado()
+            r = sesion.get("/auth/mis-establecimientos")
+            return next((m for m in r.json() if m["establecimiento"]["id_establecimiento"] == guardado), None) if r and r.ok else None
+        def abrir(membresia):
+            if self.sesion is sesion and self.sin_conexion():
+                self.establecimiento_actual = membresia
+                self.root.current = "inicio" if membresia else "mis_establecimientos"
+                self.mostrar_franja_offline()
+        ejecutar_tarea(leer, abrir, lambda _: abrir(None))
+
+    def recargar_pantalla(self):
+        pantalla = self.root.current_screen
+        if not pantalla or pantalla.name in {"login", "registro", "carga"}:
+            return
+        if pantalla.name == "detalle_reserva":
+            pantalla.version_carga += 1
+            pantalla.cargando = False
+            if pantalla.dialogo_accion is not None:
+                pantalla.dialogo_accion.dismiss()
+            pantalla.cargar()
+            return
+        pantalla.dispatch("on_pre_leave")
+        pantalla.dispatch("on_leave")
+        pantalla.dispatch("on_pre_enter")
+
     def estado_conexion(self, estaba_offline, cambios, expirada, forzar):
-        if getattr(self.sesion, "acceso_local", lambda: False)():
+        self.mostrar_franja_offline()
+        if self.sin_conexion():
             if not estaba_offline:
                 self.analitica.registrar("modo_offline_activado")
-            if self.root.current == "calendario" and getattr(self.root.current_screen, "copia_offline", None):
-                return
-            if self.root.current != "offline":
-                self.root.current = "offline"
-            elif forzar:
-                self.root.current_screen.actualizar()
+                actual = self.root.current
+                if actual.startswith(("formulario_", "crear_")) or actual in {"personal", "verificar_codigo", "establecimientos_inactivos"}:
+                    self.root.current = "gestion" if self.establecimiento_actual else "mis_establecimientos"
+                else:
+                    self.recargar_pantalla()
         elif expirada:
             self.establecimiento_actual = None
             self.root.current = "login"
@@ -285,7 +331,8 @@ class TurtlyAdminApp(MDApp):
             self.abrir_con_permisos_actuales()
 
     def abrir_con_permisos_actuales(self):
-        guardado = getattr(self.sesion, "establecimiento_guardado", lambda: None)()
+        anterior = self.establecimiento_actual or {}
+        guardado = anterior.get("establecimiento", {}).get("id_establecimiento")
         membresias = getattr(self.sesion, "membresias_restauradas", [])
         self.establecimiento_actual = next(
             (m for m in membresias if guardado is not None and m.get("activo", True)
@@ -293,7 +340,12 @@ class TurtlyAdminApp(MDApp):
              and m.get("establecimiento", {}).get("id_establecimiento") == guardado),
             None,
         )
-        self.root.current = "inicio" if self.establecimiento_actual else "mis_establecimientos"
+        if self.establecimiento_actual is None:
+            self.root.current = "mis_establecimientos"
+        elif self.establecimiento_actual.get("rol") != anterior.get("rol"):
+            self.root.current = "inicio"
+        else:
+            self.recargar_pantalla()
 
     def error_restauracion(self, mensaje):
 

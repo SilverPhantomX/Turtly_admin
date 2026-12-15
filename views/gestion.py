@@ -145,7 +145,7 @@ class GestionScreen(MDScreen):
             "bloqueos"
         )
 
-        if puede_consultar_personal(membresia):
+        if puede_consultar_personal(membresia) and not getattr(app.sesion, "acceso_local", lambda: False)():
             self.crear_seccion("Equipo de trabajo")
             self.crear_opcion("Personal", "account-group", "personal")
 

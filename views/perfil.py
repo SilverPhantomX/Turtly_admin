@@ -152,7 +152,7 @@ class PerfilScreen(MDScreen):
 
         app = MDApp.get_running_app()
 
-        usuario = app.sesion.usuario or {}
+        usuario = app.sesion.usuario or getattr(app.sesion, "perfil_local", None) or {}
         membresia = app.establecimiento_actual or {}
         establecimiento = membresia.get("establecimiento", {})
 

@@ -23,6 +23,7 @@ from kivy.metrics import dp
 from views.barra_navegacion import BarraNavegacion
 from views.componentes import mostrar_dialogo
 
+from services.lecturas_offline import mensaje_copia
 from services.tareas import ejecutar_tarea
 from services.recurso_service import obtener_recursos
 from services.horario_service import obtener_horarios
@@ -287,6 +288,8 @@ class HorariosScreen(MDScreen):
     # =====================================
 
     def puede_editar(self):
+        if getattr(MDApp.get_running_app().sesion, "acceso_local", lambda: False)():
+            return False
 
         return self.rol in (
             "propietario",
@@ -402,7 +405,7 @@ class HorariosScreen(MDScreen):
         ):
 
             self.error_carga(
-                "No se pudieron cargar los recursos.",
+                mensaje_copia(respuesta, "No se pudieron cargar los recursos."),
                 version
             )
             return
@@ -584,7 +587,7 @@ class HorariosScreen(MDScreen):
         ):
 
             self.error_carga(
-                "No se pudieron cargar los horarios.",
+                mensaje_copia(respuesta, "No se pudieron cargar los horarios."),
                 version
             )
             return

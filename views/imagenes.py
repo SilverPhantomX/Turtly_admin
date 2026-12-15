@@ -20,6 +20,7 @@ from kivymd.uix.selectioncontrol import MDCheckbox
 from views.barra_navegacion import BarraNavegacion
 from views.componentes import mostrar_dialogo
 
+from services.lecturas_offline import mensaje_copia
 from services.tareas import ejecutar_tarea
 from services.imagen_service import (
     obtener_imagenes,
@@ -235,6 +236,8 @@ class ImagenesScreen(MDScreen):
     # =====================================
 
     def puede_editar(self):
+        if getattr(MDApp.get_running_app().sesion, "acceso_local", lambda: False)():
+            return False
 
         return self.rol in (
             "propietario",
@@ -348,7 +351,7 @@ class ImagenesScreen(MDScreen):
         ):
 
             self.error_carga(
-                "No se pudieron cargar las imágenes.",
+                mensaje_copia(respuesta, "No se pudieron cargar las imágenes."),
                 version
             )
             return
@@ -554,7 +557,7 @@ class ImagenesScreen(MDScreen):
         )
 
         foto = AsyncImage(
-            source=imagen["imagen_url"],
+            source=imagen.get("imagen_url", ""),
             fit_mode="contain",
             size_hint=(1, 1),
             opacity=(

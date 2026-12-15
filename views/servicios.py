@@ -17,6 +17,7 @@ from kivy.clock import Clock
 from views.barra_navegacion import BarraNavegacion
 from views.componentes import mostrar_dialogo
 
+from services.lecturas_offline import mensaje_copia
 from services.tareas import ejecutar_tarea
 from kivymd.uix.dialog import (
     MDDialog,
@@ -269,6 +270,8 @@ class ServiciosScreen(MDScreen):
             self.evento_busqueda = None
 
     def puede_editar(self):
+        if getattr(MDApp.get_running_app().sesion, "acceso_local", lambda: False)():
+            return False
 
         return self.rol in [
             "propietario",
@@ -320,7 +323,7 @@ class ServiciosScreen(MDScreen):
         if respuesta is None or respuesta.status_code != 200:
 
             self.error_servicios(
-                "No se pudieron obtener los Servicios.",
+                mensaje_copia(respuesta, "No se pudieron obtener los Servicios."),
                 version
             )
             return

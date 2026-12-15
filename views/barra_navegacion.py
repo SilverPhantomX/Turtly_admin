@@ -31,9 +31,7 @@ class BarraNavegacion(MDBoxLayout):
 
     def navegar(self, pantalla):
         app = MDApp.get_running_app()
-        if getattr(app.sesion, "acceso_local", lambda: False)():
-            app.root.current = 'offline'
-        elif app.establecimiento_actual is None:
+        if app.establecimiento_actual is None:
             app.root.current = 'mis_establecimientos'
         elif app.root.has_screen(pantalla):
             app.root.current = pantalla

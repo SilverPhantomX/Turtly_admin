@@ -25,6 +25,7 @@ from kivymd.uix.dialog import (
     MDDialogButtonContainer
 )
 
+from services.lecturas_offline import mensaje_copia
 from services.establecimiento_service import (
     desactivar_establecimiento
 )
@@ -495,6 +496,8 @@ class EditarEstablecimientoScreen(MDScreen):
         self.manager.current = "gestion"
 
     def puede_editar(self):
+        if getattr(MDApp.get_running_app().sesion, "acceso_local", lambda: False)():
+            return False
 
         app = MDApp.get_running_app()
 
@@ -583,7 +586,7 @@ class EditarEstablecimientoScreen(MDScreen):
         ):
 
             self.error_carga(
-                "No se pudo cargar la información.",
+                mensaje_copia(establecimiento if establecimiento is not None and not establecimiento.ok else categorias, "No se pudo cargar la información."),
                 version
             )
             return

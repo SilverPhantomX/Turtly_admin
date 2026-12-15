@@ -110,9 +110,6 @@ class CalendarioScreen(MDScreen):
     def volver(self, *args):
         app = MDApp.get_running_app()
         self.posicion_guardada = None
-        if getattr(app.sesion, "acceso_local", lambda: False)():
-            self.manager.current = "offline"
-            return
         self.manager.current = "reservas" if app.establecimiento_actual else "mis_establecimientos"
 
     def recargar(self, *args):
@@ -131,7 +128,7 @@ class CalendarioScreen(MDScreen):
             return
         app = MDApp.get_running_app()
         if getattr(app.sesion, "acceso_local", lambda: False)():
-            self.mostrar_copia_offline(posicion)
+            self.cargar_jornada_guardada(app, posicion)
             return
         membresia = app.establecimiento_actual
         establecimiento = membresia["establecimiento"] if membresia else {}
@@ -208,16 +205,42 @@ class CalendarioScreen(MDScreen):
             panel.add_widget(boton_enlace("Reintentar", self.cargar))
         self.jornada.add_widget(panel)
 
-    def mostrar_copia_offline(self, posicion):
+    def cargar_jornada_guardada(self, app, posicion):
+        membresia = app.establecimiento_actual
+        if not membresia or not puede_administrar_reservas(membresia, membresia["establecimiento"]["id_establecimiento"]):
+            self.mostrar_copia_offline(None, posicion)
+            return
+        sitio = membresia["establecimiento"]["id_establecimiento"]
+        self.header.cambiar_titulo(membresia["establecimiento"]["nombre"])
+        if self.ambito != (app.sesion, sitio):
+            self.ambito = app.sesion, sitio
+            self.dia = self.id_recurso = self.id_servicio = None
+        dia, version, sesion = self.dia, self.version_carga, app.sesion
+        self.cargando = True
+        def leer():
+            filas = [c for c in sesion.consultar_copias()
+                     if c["ruta"] == f"/establecimientos/{sitio}/calendario/admin"]
+            return next((c for c in filas if dia is None or c["params"].get("fecha") == dia.isoformat()), None)
+        def completar(copia):
+            if version == self.version_carga and self.manager.current == self.name:
+                self.cargando = False
+                self.mostrar_copia_offline(copia, posicion)
+        ejecutar_tarea(leer, completar, lambda _: completar(None))
+
+    def mostrar_copia_offline(self, copia, posicion):
         from services.fechas import mostrar_fecha_hora
-        copia = getattr(self, "copia_offline", None)
-        self.header.cambiar_titulo("Calendario guardado")
+        self.copia_offline = copia
         if copia is None:
             self.datos_jornada = None
-            self.actualizar_controles(False)
-            self.mostrar_mensaje("No hay una jornada guardada seleccionada.")
+            self.panel = None
+            self.intervalo.text = ""
+            self.fecha.text = self.dia.strftime("%d/%m/%Y") if self.dia else "Fecha"
+            self.actualizar_controles(self.dia is not None)
+            self.mostrar_mensaje("No hay información guardada para esta fecha.")
             return
         datos = copia["datos"]
+        self.datos_jornada = None
+        self.panel = None
         try:
             self.mostrar_jornada(
                 date.fromisoformat(datos["fecha"]), ZoneInfo(datos["zona_horaria"]), datos["intervalo"],
@@ -225,8 +248,6 @@ class CalendarioScreen(MDScreen):
                 {int(k): v for k, v in datos["recursos"].items()},
                 {int(k): v for k, v in datos["servicios"].items()}, posicion=posicion,
             )
-            for boton in (self.anterior, self.siguiente, self.boton_fecha, self.hoy):
-                boton.disabled = True
             self.intervalo.text = "Guardado " + mostrar_fecha_hora(copia["fecha"], dispositivo=True)
         except (KeyError, TypeError, ValueError, ZoneInfoNotFoundError):
             self.mostrar_mensaje("No se pudo mostrar la jornada guardada.")
@@ -374,11 +395,11 @@ class CalendarioScreen(MDScreen):
 
     def ver_reserva(self, id_reserva):
         app = MDApp.get_running_app()
-        if getattr(self, "copia_offline", None) or getattr(app.sesion, "acceso_local", lambda: False)():
+        if self.datos_jornada is None or self.ambito is None:
             return
         membresia = app.establecimiento_actual
         sesion, id_establecimiento = self.ambito
-        if self.datos_jornada is None or app.sesion is not sesion:
+        if app.sesion is not sesion:
             return
         if self.manager.current != self.name or not puede_administrar_reservas(membresia, id_establecimiento):
             return

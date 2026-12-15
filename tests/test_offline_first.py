@@ -99,11 +99,63 @@ class OfflineTest(unittest.TestCase):
         self.addCleanup(cerrar_logging)
         self.error = ConnectionError()
         errores = app.sesion.restaurar()
-        with patch.object(app, "revisar_conexion"):
+        def ejecutar(tarea, terminar, fallar):
+            terminar(tarea())
+        with patch.object(app, "revisar_conexion"), patch("main.ejecutar_tarea", side_effect=ejecutar):
             app.resultado_restauracion(errores)
-        self.assertEqual(app.root.current, "offline")
-        self.assertIn("Sin conexión", app.root.current_screen.estado.text)
+        self.assertEqual(app.root.current, "mis_establecimientos")
+        self.assertIsNotNone(app.franja_offline.parent)
         self.assertFalse(app.sesion.esta_activa())
+
+    def test_reservas_guardadas_sin_duplicados_y_con_filtro_en_zona_local(self):
+        from services.lecturas_offline import consulta
+
+        ruta = "/establecimientos/7/reservas/admin"
+        base = {"id_reserva": 1, "fecha_inicio": "2026-12-16T01:00:00+00:00",
+                "fecha_termino": "2026-12-16T03:00:00+00:00", "estado": "Pendiente"}
+        reciente = dict(base, estado="Confirmada")
+        copias = [
+            {"ruta": f"{ruta}/1", "datos": reciente, "params": {}, "fecha": "2026-12-15T15:00:00Z"},
+            {"ruta": ruta, "datos": [base], "params": {"limite": 20}, "fecha": "2026-12-15T14:00:00Z"},
+            {"ruta": ruta, "datos": [base], "params": {"limite": 3}, "fecha": "2026-12-15T13:00:00Z"},
+        ]
+        filtros = {"estado": "Confirmada", "fecha_desde": "2026-12-15", "fecha_hasta": "2026-12-15"}
+        self.assertEqual(consulta(copias, ruta, filtros, "America/Santiago").json(), [reciente])
+        self.assertEqual(consulta(copias, ruta, dict(filtros, estado="Pendiente"), "America/Santiago").json(), [])
+        siguiente = {"fecha_desde": "2026-12-16", "incluir_solapadas": True}
+        self.assertEqual(consulta(copias, ruta, siguiente, "America/Santiago").json(), [])
+
+    def test_consulta_local_restringe_establecimiento_y_escrituras(self):
+        ruta = "/establecimientos/7/recursos"
+        self.sesion._registrar_consulta("/auth/mis-establecimientos", None, respuesta(200, [
+            {"establecimiento": {"id_establecimiento": 7}, "rol": "administrador", "activo": True}
+        ]))
+        self.sesion._registrar_consulta(ruta, None, respuesta(200, [{"id_recurso": 3, "nombre": "Terraza"}]))
+        self.sesion._registrar_consulta("/establecimientos/8/recursos", None, respuesta(200, [{"id_recurso": 4}]))
+        self.error = ConnectionError()
+        self.sesion.restaurar()
+        self.assertEqual(self.sesion.get(ruta).json()[0]["nombre"], "Terraza")
+        self.assertEqual(self.sesion.get("/establecimientos/8/recursos").status_code, 503)
+        self.assertIsNone(self.sesion.patch(ruta))
+
+    def test_portada_guardada_se_protege_y_no_persiste_tras_cerrar_sesion(self):
+        from services.portadas_offline import ARCHIVO, portada_guardada
+
+        archivo = self.sesion.archivo_cuenta(ARCHIVO).archivo.ruta
+        with patch("services.portadas_offline.miniatura", return_value=b"miniatura") as descargar:
+            imagen = portada_guardada(self.sesion, 7, lambda: "https://ejemplo.test/portada.jpg")
+            self.assertEqual(imagen, b"miniatura")
+            descargar.assert_called_once()
+        self.assertNotIn("portada.jpg", archivo.read_text(encoding="utf-8"))
+        self.assertNotIn("imagen", archivo.read_text(encoding="utf-8"))
+        self.error = ConnectionError()
+        self.sesion.restaurar()
+        self.assertEqual(portada_guardada(self.sesion, 7, lambda: self.fail("Consultó una URL offline")),
+                         b"miniatura")
+        self.error = None
+        self.sesion.cerrar()
+        self.assertFalse(archivo.exists())
+        self.assertIsNone(portada_guardada(self.sesion, 7, lambda: self.fail("Consultó sin sesión")))
 
     def test_privado_corrupto_se_conserva_y_no_cruza_ambitos(self):
         archivo = ArchivoPrivado(self.raiz, "prueba.json", "cuenta41")
