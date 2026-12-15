@@ -707,6 +707,11 @@ class MisEstablecimientosScreen(MDScreen):
         app = MDApp.get_running_app()
 
         app.establecimiento_actual = membresia
+        if hasattr(app.sesion, "recordar_establecimiento"):
+            guardar = app.sesion.recordar_establecimiento
+            identificador = membresia["establecimiento"]["id_establecimiento"]
+            cuenta = app.sesion.identidad
+            ejecutar_tarea(lambda: guardar(identificador, cuenta), lambda _: None, lambda _: None)
 
         self.manager.current = "inicio"
 

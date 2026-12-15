@@ -97,6 +97,7 @@ class CalendarioScreen(MDScreen):
         self.posicion_guardada = None
 
     def on_pre_leave(self, *args):
+        self.copia_offline = None
         self.cambiar_orientacion(False)
         self.version_carga += 1
         self.cargando = False
@@ -109,9 +110,15 @@ class CalendarioScreen(MDScreen):
     def volver(self, *args):
         app = MDApp.get_running_app()
         self.posicion_guardada = None
+        if getattr(app.sesion, "acceso_local", lambda: False)():
+            self.manager.current = "offline"
+            return
         self.manager.current = "reservas" if app.establecimiento_actual else "mis_establecimientos"
 
     def recargar(self, *args):
+        app = MDApp.get_running_app()
+        if getattr(app.sesion, "acceso_local", lambda: False)():
+            app.revisar_conexion(forzar=True)
         self.cargar(posicion=self.posicion_actual())
 
     def posicion_actual(self):
@@ -123,6 +130,9 @@ class CalendarioScreen(MDScreen):
         if self.cargando or self.manager.current != self.name:
             return
         app = MDApp.get_running_app()
+        if getattr(app.sesion, "acceso_local", lambda: False)():
+            self.mostrar_copia_offline(posicion)
+            return
         membresia = app.establecimiento_actual
         establecimiento = membresia["establecimiento"] if membresia else {}
         id_establecimiento = establecimiento.get("id_establecimiento")
@@ -197,6 +207,29 @@ class CalendarioScreen(MDScreen):
         if reintentar:
             panel.add_widget(boton_enlace("Reintentar", self.cargar))
         self.jornada.add_widget(panel)
+
+    def mostrar_copia_offline(self, posicion):
+        from services.fechas import mostrar_fecha_hora
+        copia = getattr(self, "copia_offline", None)
+        self.header.cambiar_titulo("Calendario guardado")
+        if copia is None:
+            self.datos_jornada = None
+            self.actualizar_controles(False)
+            self.mostrar_mensaje("No hay una jornada guardada seleccionada.")
+            return
+        datos = copia["datos"]
+        try:
+            self.mostrar_jornada(
+                date.fromisoformat(datos["fecha"]), ZoneInfo(datos["zona_horaria"]), datos["intervalo"],
+                datos["horarios"], datos["reservas"], datos["bloqueos"],
+                {int(k): v for k, v in datos["recursos"].items()},
+                {int(k): v for k, v in datos["servicios"].items()}, posicion=posicion,
+            )
+            for boton in (self.anterior, self.siguiente, self.boton_fecha, self.hoy):
+                boton.disabled = True
+            self.intervalo.text = "Guardado " + mostrar_fecha_hora(copia["fecha"], dispositivo=True)
+        except (KeyError, TypeError, ValueError, ZoneInfoNotFoundError):
+            self.mostrar_mensaje("No se pudo mostrar la jornada guardada.")
 
     def actualizar_controles(self, fecha_disponible):
         for boton in (self.anterior, self.siguiente, self.boton_fecha, self.hoy):
@@ -341,6 +374,8 @@ class CalendarioScreen(MDScreen):
 
     def ver_reserva(self, id_reserva):
         app = MDApp.get_running_app()
+        if getattr(self, "copia_offline", None) or getattr(app.sesion, "acceso_local", lambda: False)():
+            return
         membresia = app.establecimiento_actual
         sesion, id_establecimiento = self.ambito
         if self.datos_jornada is None or app.sesion is not sesion:

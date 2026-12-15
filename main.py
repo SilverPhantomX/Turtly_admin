@@ -35,7 +35,9 @@ from services.diagnostico_service import Diagnostico
 from services.logging_seguro import cerrar_logging, configurar_logging
 from services.persistencia_local import PreferenciasLocales
 from services.remote_config import ConfiguracionRemota
-from services.sesion import Sesion
+from services.sesion_offline import SesionOffline
+from services.control_conexion import ControlConexion
+from views.panel_offline import PanelOffline
 from services.tareas import ejecutar_tarea
 from views.perfil import PerfilScreen
 from views.login import LoginScreen
@@ -80,7 +82,8 @@ class TurtlyAdminApp(MDApp):
         Window.clearcolor = FONDO
 
         # Servicio de sesión
-        self.sesion = Sesion()
+        self.sesion = SesionOffline(self.user_data_dir, admin=True)
+        self.conexion = ControlConexion(self)
         self.cerrando_sesion = False
         self.analitica = AnaliticaLocal(self.user_data_dir, "admin")
         self.diagnostico = Diagnostico(self.user_data_dir, self.analitica)
@@ -145,6 +148,7 @@ class TurtlyAdminApp(MDApp):
         sm.add_widget(FormularioImagenScreen(name="formulario_imagen"))
         sm.add_widget(PublicacionScreen(name="publicacion"))
         sm.add_widget(EstablecimientosInactivosScreen(name="establecimientos_inactivos"))
+        sm.add_widget(PanelOffline(name="offline"))
 
         sm.current = "carga"
         sm.bind(current=self.avisos.cambiar_pantalla)
@@ -160,6 +164,7 @@ class TurtlyAdminApp(MDApp):
         if platform == "android":
             Window.bind(on_keyboard=self.volver_android)
         self.avisos.reanudar()
+        self.sondeo_offline = Clock.schedule_interval(lambda _: self.revisar_conexion(), 30)
         Clock.schedule_once(
             self.restaurar_sesion, 0.5
         )
@@ -170,12 +175,14 @@ class TurtlyAdminApp(MDApp):
 
     def on_resume(self):
         self.avisos.reanudar()
+        self.revisar_conexion(forzar=True)
 
     def on_stop(self):
         if self.area_android is not None:
             self.area_android.cancel()
         self.avisos.pausar()
         self.sondeo_configuracion.cancel()
+        self.sondeo_offline.cancel()
         self.analitica.cerrar()
         cerrar_logging()
         if platform == "android":
@@ -241,17 +248,49 @@ class TurtlyAdminApp(MDApp):
     def restaurar_sesion(self, dt):
 
         ejecutar_tarea(
-            tarea=self.sesion.restaurar,
+            tarea=getattr(self.sesion, "restaurar_y_validar", self.sesion.restaurar),
             al_completar=self.resultado_restauracion,
             al_error=self.error_restauracion
         )
 
     def resultado_restauracion(self, errores):
-
-        if errores:
+        if getattr(self.sesion, "acceso_local", lambda: False)():
+            self.analitica.registrar("modo_offline_activado")
+            self.root.current = "offline"
+        elif errores:
             self.root.current = "login"
         else:
             self.root.current = "mis_establecimientos"
+
+    def revisar_conexion(self, forzar=False):
+        self.conexion.revisar(forzar)
+
+    def estado_conexion(self, estaba_offline, cambios, expirada, forzar):
+        if getattr(self.sesion, "acceso_local", lambda: False)():
+            if not estaba_offline:
+                self.analitica.registrar("modo_offline_activado")
+            if self.root.current == "calendario" and getattr(self.root.current_screen, "copia_offline", None):
+                return
+            if self.root.current != "offline":
+                self.root.current = "offline"
+            elif forzar:
+                self.root.current_screen.actualizar()
+        elif expirada:
+            self.establecimiento_actual = None
+            self.root.current = "login"
+        elif estaba_offline:
+            self.abrir_con_permisos_actuales()
+
+    def abrir_con_permisos_actuales(self):
+        guardado = getattr(self.sesion, "establecimiento_guardado", lambda: None)()
+        membresias = getattr(self.sesion, "membresias_restauradas", [])
+        self.establecimiento_actual = next(
+            (m for m in membresias if guardado is not None and m.get("activo", True)
+             and m.get("establecimiento", {}).get("activo", True)
+             and m.get("establecimiento", {}).get("id_establecimiento") == guardado),
+            None,
+        )
+        self.root.current = "inicio" if self.establecimiento_actual else "mis_establecimientos"
 
     def error_restauracion(self, mensaje):
 

@@ -9,8 +9,9 @@ from services.remote_config import EXPERIMENTOS, VARIANTES
 
 
 EVENTOS = {
-    "usuario": {"sesion_iniciada", "flujo_reserva_iniciado"},
-    "admin": {"sesion_iniciada", "calendario_abierto", "detalle_reserva_abierto"},
+    "usuario": {"sesion_iniciada", "flujo_reserva_iniciado", "modo_offline_activado",
+                "solicitud_offline_creada", "solicitud_offline_editada", "solicitud_offline_eliminada"},
+    "admin": {"sesion_iniciada", "calendario_abierto", "detalle_reserva_abierto", "modo_offline_activado"},
 }
 INTENTOS = {
     "usuario": "intento_reserva",

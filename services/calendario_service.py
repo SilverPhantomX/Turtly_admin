@@ -64,4 +64,7 @@ def obtener_jornada(sesion, id_establecimiento, fecha=None):
     }
     catalogo_servicios = _leer_respuesta(obtener_servicios(sesion, id_establecimiento, incluir_inactivos=True))
     servicios = {s["id_servicio"]: s["nombre"] for s in catalogo_servicios}
+    if hasattr(sesion, "guardar_jornada"):
+        sesion.guardar_jornada(id_establecimiento, fecha, zona.key, configuracion["intervalo_reserva_minutos"],
+                               horarios, reservas, bloqueos, recursos, servicios)
     return fecha, zona, configuracion["intervalo_reserva_minutos"], horarios, reservas, bloqueos, recursos, servicios
