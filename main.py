@@ -178,6 +178,9 @@ class TurtlyAdminApp(MDApp):
         self.revisar_conexion(forzar=True)
 
     def on_stop(self):
+        detener = getattr(self.sesion, "detener", None)
+        if detener is not None:
+            detener()
         if self.area_android is not None:
             self.area_android.cancel()
         self.avisos.pausar()
